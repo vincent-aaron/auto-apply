@@ -68,3 +68,9 @@ resumes/
 # OS
 Thumbs.db
 .DS_Store
+
+# Runtime data, secrets and signed-in browser profiles (never commit)
+data/
+*.env
+browser*/
+screenshots/
