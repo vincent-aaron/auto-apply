@@ -42,8 +42,17 @@ class AIService:
 
     @property
     def is_configured(self) -> bool:
-        """Whether an API key is available (free OpenRouter key)."""
-        return bool(self.api_key and self.api_key.strip())
+        """Whether an AI key is available: a free OpenRouter key, or a key for any other free provider the
+        engine can use (Gemini, Groq, NVIDIA, Mistral...; see app/engine/free_models.py)."""
+        return bool(self.api_key and self.api_key.strip()) or bool(self._engine_providers())
+
+    @staticmethod
+    def _engine_providers() -> list:
+        try:
+            from app.engine import llm as engine_llm
+            return engine_llm.configured()
+        except Exception:  # never let a provider lookup break the app
+            return []
 
     # ------------------------------------------------------------------ #
     # Public API
@@ -161,7 +170,12 @@ of experience or skills they do not have.
     async def _call_llm(self, prompt: str, temperature: float = 0.2) -> str:
         """Call the OpenRouter chat completions API (OpenAI-compatible)."""
         if not self.api_key:
-            raise ValueError("No OpenRouter API key configured")
+            # No OpenRouter key: use the engine's free multi-provider chain (it rotates away from rate-limited ones)
+            from app.engine import llm as engine_llm
+            text = await engine_llm.complete(prompt, temperature=temperature, max_tokens=2048)
+            if not text:
+                raise RuntimeError(engine_llm.last_error or "no AI provider answered")
+            return text
 
         url = f"{self.base_url}/chat/completions"
         headers = {

@@ -76,6 +76,10 @@ def no_real_ai_keys(monkeypatch):
         monkeypatch.delenv(key, raising=False)
     from app.engine import llm
     monkeypatch.setattr(llm, "_env", lambda: {"AUTOAPPLY_KEYLESS_AI": "false"})   # ignore the repo's .env too
+    from app.config import settings
+    from app.services.ai_service import ai_service
+    monkeypatch.setattr(settings, "openrouter_api_key", None)                      # a key in .env must not reach a test
+    monkeypatch.setattr(ai_service, "api_key", None)
 
 
 @pytest.fixture(autouse=True)

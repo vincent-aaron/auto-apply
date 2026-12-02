@@ -1,6 +1,6 @@
 """Thin AI helpers for the pipeline: one free-model call plus tolerant JSON extraction.
 
-The provider chain (several free tiers, rate-limit cooldowns) lives in app/engine/llm.py.
+The provider chain (multiple free tiers, rate-limit cooldowns) lives in app/engine/llm.py.
 """
 
 import json

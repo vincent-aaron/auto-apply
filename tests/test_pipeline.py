@@ -148,3 +148,35 @@ def test_uploads_are_limited_to_the_resume_and_cover_letters(tmp_path, isolated_
     assert config.allowed_upload(resume, profile) and config.allowed_upload(letter, profile)
     assert not config.allowed_upload(secret, profile) and not config.allowed_upload(tmp_path / "missing.pdf", profile)
     assert not config.allowed_upload(isolated_engine_data / "profile.json", profile)
+
+
+# ----------------------------------------------------------- AI fallback and the page
+def test_ai_service_falls_back_to_the_engines_free_provider_chain(monkeypatch):
+    from app.engine import llm
+    from app.services.ai_service import AIService
+
+    calls = []
+
+    async def fake_complete(prompt, temperature=0.3, max_tokens=900, only=None):
+        calls.append(prompt)
+        return json.dumps({"answers": {"Why us?": "Because the role fits my Python skills."}})
+
+    monkeypatch.setattr(llm, "configured", lambda: ["gemini"])
+    monkeypatch.setattr(llm, "complete", fake_complete)
+    svc = AIService(api_key=None)
+    assert svc.is_configured is True
+    out = asyncio.run(svc.generate_application_answers({"name": "Ana"}, {"title": "Dev", "company": "X", "description": "d"}, ["Why us?"]))
+    assert out == {"Why us?": "Because the role fits my Python skills."} and len(calls) == 1
+
+
+def test_ai_service_stays_offline_when_no_provider_has_a_key():
+    from app.services.ai_service import AIService
+    assert AIService(api_key=None).is_configured is False
+
+
+def test_page_has_the_approval_queue_and_mode_settings(env):
+    html = env.client.get("/").text
+    assert 'id="view-queue"' in html and 'name="applyMode"' in html and 'id="btnPause"' in html and "must NOT" not in html
+    js = env.client.get("/static/script.js").text
+    for route in ("/api/queue/scan", "/api/autopilot/pause", "/api/queue/${id}/${act}", "/api/queue?user_id="):
+        assert route in js

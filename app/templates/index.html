@@ -77,6 +77,7 @@
                 <a class="nav-item" href="#profile" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span>Profile</span></a>
                 <a class="nav-item" href="#search" data-nav="search"><svg class="icon"><use href="#i-sliders"/></svg><span>Search</span></a>
                 <a class="nav-item" href="#jobs" data-nav="jobs"><svg class="icon"><use href="#i-briefcase"/></svg><span>Jobs</span><span class="nav-count" id="navJobCount" hidden></span></a>
+                <a class="nav-item" href="#queue" data-nav="queue"><svg class="icon"><use href="#i-check-circle"/></svg><span>Approval queue</span><span class="nav-count" id="navQueueCount" hidden></span></a>
                 <a class="nav-item" href="#pipeline" data-nav="pipeline"><svg class="icon"><use href="#i-kanban"/></svg><span>Pipeline</span><span class="nav-count" id="navAppCount" hidden></span></a>
             </nav>
 
@@ -261,7 +262,7 @@
                 <section class="view" id="view-search" data-view="search" aria-labelledby="h-search" hidden>
                     <header class="page-head">
                         <div>
-                            <h1 class="page-title" id="h-search" tabindex="-1">Search preferences</h1>
+                            <h1 class="page-title" id="h-search" tabindex="-1">Search &amp; apply settings</h1>
                             <p class="page-sub">These rules drive discovery, filtering and match scoring for the active profile.</p>
                         </div>
                     </header>
@@ -286,7 +287,7 @@
                         <div class="setting">
                             <div class="setting-label">
                                 <label for="sDailyTarget">Daily application target</label>
-                                <p>Recommended applications per day. Nothing is ever submitted automatically.</p>
+                                <p>Your goal for applications per day (a target, not a limit; the limits are below).</p>
                             </div>
                             <div class="setting-control"><input id="sDailyTarget" type="number" min="1" value="50" inputmode="numeric"></div>
                         </div>
@@ -320,6 +321,60 @@
                                     <input id="sExcludedInput" placeholder="Add category…" autocomplete="off">
                                 </div>
                                 <input id="sExcluded" type="hidden" value="BPO,Call Center,Customer Service,Sales,Marketing,Network Technician">
+                            </div>
+                        </div>
+                        <div class="setting" id="modeSetting">
+                            <div class="setting-label">
+                                <span class="label" id="sModeLabel">Apply mode</span>
+                                <p><strong>Approve:</strong> jobs are only queued, and nothing is submitted until you approve each one.
+                                    <strong>Auto:</strong> the scheduler applies by itself, inside the limits below.</p>
+                            </div>
+                            <div class="setting-control stack-sm">
+                                <div class="chip-group" role="radiogroup" aria-labelledby="sModeLabel">
+                                    <label class="chip-toggle"><input type="radio" name="applyMode" value="approve" checked><span>Approve each job</span></label>
+                                    <label class="chip-toggle"><input type="radio" name="applyMode" value="auto"><span>Fully automatic</span></label>
+                                </div>
+                                <div class="callout warning" id="autoWarning" hidden><svg class="icon"><use href="#i-alert"/></svg><div class="callout-body"><strong>Auto mode submits real applications in your name</strong> every interval, up to the limits below, with no review. Try it with a small per-run limit first. The Pause switch stops it at once.</div></div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sMaxRun">Limits</label>
+                                <p>Applications per run and per day. Both modes stop at these.</p>
+                            </div>
+                            <div class="setting-control stack-sm">
+                                <div class="input-affix"><input id="sMaxRun" type="number" min="1" max="50" value="5" inputmode="numeric"><span class="affix">per run</span></div>
+                                <div class="input-affix"><input id="sMaxDay" type="number" min="1" max="200" value="15" inputmode="numeric" aria-label="Applications per day"><span class="affix">per day</span></div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sInterval">Run every</label>
+                                <p>How often the scheduler looks for jobs (and, in auto mode, applies). It runs only while this app is running.</p>
+                            </div>
+                            <div class="setting-control"><div class="input-affix"><input id="sInterval" type="number" min="1" max="168" value="6" inputmode="numeric"><span class="affix">hours</span></div></div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sKeywords">Job titles to look for</label>
+                                <p>Comma-separated. Used to find and score jobs.</p>
+                            </div>
+                            <div class="setting-control"><input id="sKeywords" value="Software Developer,Web Developer,Software Engineer,Full Stack Developer"></div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sNotice">Notice period</label>
+                                <p>Application forms ask when you can start (for example "Immediately" or "2 weeks"). Applications can't go out without it.</p>
+                            </div>
+                            <div class="setting-control"><input id="sNotice" placeholder="Immediately"></div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <span class="label">Signed-in sites</span>
+                                <p>JobStreet, Indeed and Glassdoor need your own signed-in browser, so they are off unless you turn them on.</p>
+                            </div>
+                            <div class="setting-control stack-sm">
+                                <label class="switch"><input id="sJobSites" type="checkbox"><span class="switch-track" aria-hidden="true"></span><span>Also use my signed-in job sites</span></label>
                             </div>
                         </div>
                         <div class="settings-foot">
@@ -407,19 +462,35 @@
                     </div>
                 </section>
 
+                <!-- ============ Approval queue ============ -->
+                <section class="view" id="view-queue" data-view="queue" aria-labelledby="h-queue" hidden>
+                    <header class="page-head">
+                        <div>
+                            <h1 class="page-title" id="h-queue" tabindex="-1">Approval queue <span class="count lg" id="queueCount">0</span></h1>
+                            <p class="page-sub" id="queueSub">Jobs that fit your profile wait here. Nothing is sent until you approve it.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="btn secondary" type="button" id="btnPause" aria-pressed="false">Pause</button>
+                            <button class="btn primary" type="button" id="btnFindJobs"><svg class="icon"><use href="#i-search"/></svg>Find jobs</button>
+                        </div>
+                    </header>
+                    <div id="queueMode" class="callout" hidden></div>
+                    <div class="queue-list" id="queueBody"></div>
+                </section>
+
                 <!-- ============ Pipeline ============ -->
                 <section class="view" id="view-pipeline" data-view="pipeline" aria-labelledby="h-pipeline" hidden>
                     <header class="page-head">
                         <div>
                             <h1 class="page-title" id="h-pipeline" tabindex="-1">Pipeline <span class="count lg" id="appCount">0</span></h1>
-                            <p class="page-sub">Score a job to add it here. Generate answers, open the application in a browser with your details filled in, submit it yourself, then mark it submitted.</p>
+                            <p class="page-sub">Every application you track: scored jobs, ones queued for approval, and ones the engine sent. Check a form with a dry run, apply when you are ready, or record one you sent yourself.</p>
                         </div>
                         <div class="page-actions">
                             <a class="btn secondary" href="#jobs"><svg class="icon"><use href="#i-plus"/></svg>Add from jobs</a>
                         </div>
                     </header>
                     <ol class="flow" aria-label="Application steps">
-                        <li><span>1</span>Score</li><li><span>2</span>Generate answers</li><li><span>3</span>Open &amp; fill form</li><li><span>4</span>Review &amp; submit yourself</li><li><span>5</span>Track</li>
+                        <li><span>1</span>Score</li><li><span>2</span>Generate answers</li><li><span>3</span>Dry-run the form</li><li><span>4</span>Apply (or approve in the queue)</li><li><span>5</span>Track</li>
                     </ol>
                     <div class="board" id="appsBody"></div>
                 </section>
@@ -432,6 +503,7 @@
             <a href="#profile" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span>Profile</span></a>
             <a href="#search" data-nav="search"><svg class="icon"><use href="#i-sliders"/></svg><span>Search</span></a>
             <a href="#jobs" data-nav="jobs"><svg class="icon"><use href="#i-briefcase"/></svg><span>Jobs</span></a>
+            <a href="#queue" data-nav="queue"><svg class="icon"><use href="#i-check-circle"/></svg><span>Queue</span></a>
             <a href="#pipeline" data-nav="pipeline"><svg class="icon"><use href="#i-kanban"/></svg><span>Pipeline</span></a>
         </nav>
     </div>

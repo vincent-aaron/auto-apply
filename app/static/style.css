@@ -914,3 +914,22 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .action-note strong { color: var(--text-2); font-weight: 600; }
 .sheet-section .callout.warning { margin: var(--sp-3) 0 0; }
 .search-card .callout { margin: var(--sp-2) 0 0; }
+
+/* ====================================================================
+   Approval queue
+   ==================================================================== */
+.queue-list { display: grid; gap: 1rem; max-width: 900px; }
+.queue-card .card-body { display: grid; gap: 0.75rem; }
+.queue-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.queue-title { margin: 0 0 0.25rem; font-size: var(--fs-lg); line-height: var(--lh-tight); }
+.queue-card h4 { margin: 0.25rem 0 0.25rem; font-size: var(--fs-sm); color: var(--text-muted); font-weight: 600; }
+.queue-reasons { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; font-size: var(--fs-sm); }
+.queue-drafts { border: 1px solid var(--border-subtle); border-radius: var(--r-md); padding: 0.5rem 0.75rem; background: var(--surface-sunken); }
+.queue-drafts summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); }
+.queue-letter { white-space: pre-wrap; font-family: var(--font-sans); font-size: var(--fs-sm); margin: 0.25rem 0 0.5rem; }
+.qa-list { display: grid; gap: 0.5rem; margin: 0; font-size: var(--fs-sm); }
+.qa dt { font-weight: 600; }
+.qa dd { margin: 0.1rem 0 0; color: var(--text-muted); }
+.queue-preview img { max-width: 100%; border: 1px solid var(--border); border-radius: var(--r-md); }
+.queue-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.75rem 1.25rem; border-top: 1px solid var(--border-subtle); }
+@media (max-width: 560px) { .queue-actions .btn { flex: 1 1 100%; justify-content: center; } }

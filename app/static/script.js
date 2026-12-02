@@ -22,6 +22,7 @@ const VIEWS = {
     profile: "Profile",
     search: "Search preferences",
     jobs: "Jobs",
+    queue: "Approval queue",
     pipeline: "Pipeline",
 };
 
@@ -38,15 +39,21 @@ const STATUS = {
     running: ["Running", "info"],
     completed: ["Completed", "success"],
     failed: ["Failed", "danger"],
+    queued_for_approval: ["Awaiting approval", "warning"],
+    approved: ["Approved", "info"],
+    submitting: ["Submitting", "info"],
+    skipped: ["Skipped", "neutral"],
+    needs_answer: ["Needs your answer", "warning"],
 };
 const STATUS_OPTIONS = ["discovered", "answers_generated", "ready_for_review", "submitted", "interviewing", "offer", "rejected"];
 
 const COLUMNS = [
     { id: "prepare", title: "To prepare", tone: "neutral", statuses: ["discovered", "preparing", "answers_generated"], empty: "Score a job to start" },
-    { id: "review", title: "Ready for review", tone: "warning", statuses: ["ready_for_review"], empty: "Prepared forms land here" },
+    { id: "queued", title: "Awaiting approval", tone: "warning", statuses: ["queued_for_approval", "approved", "submitting"], empty: "Find jobs fills the approval queue" },
+    { id: "review", title: "Ready for review", tone: "warning", statuses: ["ready_for_review"], empty: "Dry-run forms land here" },
     { id: "submitted", title: "Submitted", tone: "accent", statuses: ["submitted"], empty: "Nothing submitted yet" },
     { id: "interviewing", title: "Interviewing", tone: "teal", statuses: ["interviewing"], empty: "No interviews yet" },
-    { id: "closed", title: "Closed", tone: "success", statuses: ["offer", "rejected"], empty: "Offers and rejections" },
+    { id: "closed", title: "Closed", tone: "success", statuses: ["offer", "rejected", "failed", "skipped", "needs_answer"], empty: "Offers, rejections and failures" },
 ];
 
 /* Job sources come from /api/config (free public job-board APIs). Jobs added
@@ -54,7 +61,7 @@ const COLUMNS = [
 const LINK_SOURCES = { link: "Your link", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby", workable: "Workable" };
 const sourceList = () => (state.config && state.config.sources) || [];
 const sourceName = (id) => (sourceList().find((s) => s.id === id) || {}).name || LINK_SOURCES[id] || cap(id) || "—";
-const prepareInfo = () => (state.config && state.config.prepare) || { available: true, reason: "" };
+const prepareInfo = () => (state.config && state.config.engine) || { available: true, reason: "" };
 
 /* ====================================================================
    Helpers
@@ -314,6 +321,7 @@ function loadView(view) {
     if (view === "profile") { refreshProfileDetails(); loadResumes(); }
     if (view === "search") loadSettings();
     if (view === "jobs") loadJobs();
+    if (view === "queue") loadQueue();
     if (view === "pipeline") loadApps();
 }
 /* Kept for compatibility with the old tab API */
@@ -820,10 +828,23 @@ async function loadSettings({ force = false } = {}) {
         $("#sRemote").checked = !!s.allow_remote;
         $("#sFresh").checked = !!s.allow_fresh_graduate;
         setExcluded(s.excluded_job_categories || "");
+        setModeFields(s);
         const el = $("#settingsState");
         el.textContent = "Changes apply to the active profile.";
         el.classList.remove("dirty");
     } catch (_) { /* server creates defaults; form already seeded from config */ }
+}
+
+function setModeFields(s) {
+    const mode = s.apply_mode === "auto" ? "auto" : "approve";
+    $$('input[name="applyMode"]').forEach((r) => { r.checked = r.value === mode; });
+    $("#sMaxRun").value = s.max_per_run ?? 5;
+    $("#sMaxDay").value = s.max_per_day ?? 15;
+    $("#sInterval").value = s.auto_interval_hours ?? 6;
+    $("#sKeywords").value = s.search_keywords || "";
+    $("#sNotice").value = s.notice_period || "";
+    $("#sJobSites").checked = !!s.allow_job_sites;
+    $("#autoWarning").hidden = mode !== "auto";
 }
 
 async function saveSettings(e) {
@@ -840,11 +861,23 @@ async function saveSettings(e) {
         allow_remote: $("#sRemote").checked,
         allow_fresh_graduate: $("#sFresh").checked,
         excluded_job_categories: $("#sExcluded").value.trim(),
+        apply_mode: ($('input[name="applyMode"]:checked') || {}).value || "approve",
+        max_per_run: parseInt($("#sMaxRun").value, 10),
+        max_per_day: parseInt($("#sMaxDay").value, 10),
+        auto_interval_hours: parseInt($("#sInterval").value, 10),
+        search_keywords: $("#sKeywords").value.trim(),
+        notice_period: $("#sNotice").value.trim(),
+        allow_job_sites: $("#sJobSites").checked,
     };
     if (Number.isNaN(body.minimum_salary) || Number.isNaN(body.daily_application_target)) {
         toast("Minimum salary and daily target must be numbers.", "warning");
         return;
     }
+    if ([body.max_per_run, body.max_per_day, body.auto_interval_hours].some((n) => Number.isNaN(n) || n < 1)) {
+        toast("The limits and the interval must be numbers of 1 or more.", "warning");
+        return;
+    }
+    if (body.apply_mode === "auto" && !window.confirm("Fully automatic mode submits real applications in your name, up to " + body.max_per_run + " per run and " + body.max_per_day + " per day, with no review. Turn it on?")) return;
     await withBusy(e.submitter || $("#settingsForm [type=submit]"), async () => {
         try {
             await api(`/api/settings/${uid}`, { method: "PUT", body });
@@ -852,8 +885,152 @@ async function saveSettings(e) {
             const el = $("#settingsState");
             el.textContent = `Saved ${new Date().toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
             el.classList.remove("dirty");
-            toast("Search preferences saved.", "success");
+            toast("Settings saved.", "success");
+            refreshQueueBanner();
         } catch (err) { toast("Could not save settings: " + err.message, "error"); }
+    });
+}
+
+/* ====================================================================
+   Approval queue
+   ==================================================================== */
+state.queue = { items: [], autopilot: null };
+
+function fmtWhen(iso) { return iso ? fmtRelative(iso) : "not yet"; }
+
+async function loadQueue() {
+    const body = $("#queueBody");
+    if (!state.userId) {
+        body.innerHTML = `<div class="card">${emptyState({ iconName: "user", title: "Create a profile first", text: "The queue is filled from your profile and résumé.",
+            action: `<a class="btn primary sm" href="#profile">${icon("user")}Open profile</a>` })}</div>`;
+        return;
+    }
+    try {
+        const data = await api(`/api/queue?user_id=${encodeURIComponent(state.userId)}`);
+        state.queue = data;
+        setNavCount("#navQueueCount", data.total);
+        $("#queueCount").textContent = data.total;
+        renderQueueMode();
+        renderQueue();
+    } catch (e) {
+        body.innerHTML = `<div class="card">${errorState(e.message, "queue")}</div>`;
+    }
+}
+
+function renderQueueMode() {
+    const ap = state.queue.autopilot || {};
+    const box = $("#queueMode");
+    const pause = $("#btnPause");
+    pause.textContent = ap.paused ? "Resume" : "Pause";
+    pause.setAttribute("aria-pressed", ap.paused ? "true" : "false");
+    pause.classList.toggle("danger-ghost", !ap.paused);
+    box.hidden = false;
+    const auto = ap.mode === "auto";
+    box.className = "callout" + (auto || ap.paused ? " warning" : "");
+    const next = ap.paused ? "Paused: nothing runs." : `Next scheduled run: ${ap.next_run_at ? fmtWhen(ap.next_run_at) : "soon"}.`;
+    box.innerHTML = `${icon(auto ? "alert" : "info")}<div class="callout-body"><strong>${auto ? "Auto mode" : "Approve mode"}.</strong>
+        ${auto ? "The scheduler applies by itself; jobs it sent are in the Pipeline." : "Nothing is submitted until you approve a job here."}
+        Today ${ap.submitted_today || 0} of ${ap.max_per_day || "?"} sent. ${next}
+        ${ap.running ? "<strong>A run is in progress.</strong>" : ""}</div>`;
+    $("#queueSub").textContent = auto
+        ? "Auto mode is on, so jobs are applied to without review. Jobs you see here are ones waiting for a manual go-ahead."
+        : "Jobs that fit your profile wait here. Nothing is sent until you approve it.";
+}
+
+async function refreshQueueBanner() {
+    if (!state.userId) return;
+    try { const data = await api(`/api/queue?user_id=${encodeURIComponent(state.userId)}`); state.queue = data; setNavCount("#navQueueCount", data.total); if (state.view === "queue") { renderQueueMode(); } } catch (_) { /* ignore */ }
+}
+
+function queueCard(it) {
+    const reasons = (it.reasons || []).slice(0, 6).map((r) => `<li>${escapeHtml(r)}</li>`).join("");
+    const missing = (it.missing || []).slice(0, 6).map((m) => `<span class="skill">${escapeHtml(m)}</span>`).join("");
+    const answers = Object.entries(it.answers || {}).map(([q, a]) => `<div class="qa"><dt>${escapeHtml(q)}</dt><dd>${escapeHtml(a)}</dd></div>`).join("");
+    return `<article class="card queue-card" data-queue-card="${it.id}">
+        <div class="card-body">
+            <div class="queue-head">
+                <div>
+                    <h2 class="queue-title">${escapeHtml(it.title)}</h2>
+                    <div class="app-card-company"><span>${escapeHtml(it.company)}</span>${it.location ? `<span class="muted"> · ${escapeHtml(it.location)}</span>` : ""}
+                        <span class="muted"> · ${escapeHtml(sourceName(it.source))}</span></div>
+                </div>
+                ${scoreRing(it.score)}
+            </div>
+            ${reasons ? `<h4>Why it fits</h4><ul class="queue-reasons">${reasons}</ul>` : ""}
+            ${missing ? `<h4>Missing</h4><div class="skill-list">${missing}</div>` : ""}
+            <details class="queue-drafts">
+                <summary>Draft cover letter and answers</summary>
+                <p class="muted text-sm">Drafts built only from your profile. The engine writes its own fact-checked cover letter when it applies; answers it can't give it will skip rather than guess.</p>
+                ${it.cover_letter ? `<h4>Cover letter</h4><pre class="queue-letter">${escapeHtml(it.cover_letter)}</pre>` : ""}
+                ${answers ? `<h4>Answers</h4><dl class="qa-list">${answers}</dl>` : ""}
+            </details>
+            <div class="queue-preview" id="preview-${it.id}">${it.has_preview ? `<img alt="Dry-run preview of the form" loading="lazy" src="/api/queue/${it.id}/preview.png?t=${Date.now()}">` : ""}</div>
+        </div>
+        <div class="card-foot queue-actions">
+            <button class="btn primary" type="button" data-q-act="approve" data-id="${it.id}">${icon("send")}Approve &amp; apply</button>
+            <button class="btn secondary" type="button" data-q-act="preview" data-id="${it.id}" ${prepareInfo().available ? "" : "disabled"}>${icon("play")}Preview (dry run)</button>
+            <button class="btn ghost" type="button" data-q-act="skip" data-id="${it.id}">${icon("x")}Skip</button>
+            ${it.url ? `<a class="btn ghost" href="${escapeHtml(it.url)}" target="_blank" rel="noopener">${icon("external")}Open posting</a>` : ""}
+        </div>
+    </article>`;
+}
+
+function renderQueue() {
+    const body = $("#queueBody");
+    const items = state.queue.items || [];
+    if (!items.length) {
+        body.innerHTML = `<div class="card">${emptyState({ iconName: "check-circle", title: "The queue is empty",
+            text: "Press Find jobs to look for jobs that fit you. They will wait here for your go-ahead; nothing is sent on its own in approve mode.",
+            action: `<button class="btn primary sm" type="button" data-q-act="find">${icon("search")}Find jobs</button>` })}</div>`;
+        return;
+    }
+    body.innerHTML = items.map(queueCard).join("");
+}
+
+async function findJobs(btn) {
+    const uid = await requireUserOrToast();
+    if (!uid) return;
+    await withBusy(btn, async () => {
+        try {
+            toast("Looking for jobs. The engine only lists them; nothing is sent.", "info", 6000);
+            const r = await api(`/api/queue/scan?user_id=${encodeURIComponent(uid)}`, { method: "POST" });
+            toast(r.queued ? `${plural(r.queued, "job")} added to the queue.` : "No new jobs that fit right now.", r.queued ? "success" : "info");
+            await loadQueue();
+        } catch (e) { toast(e.message, "error"); }
+    });
+}
+
+async function queueAct(act, id, btn) {
+    if (act === "approve" && !window.confirm("Approve this job? The engine will apply to it now.")) return;
+    await withBusy(btn, async () => {
+        try {
+            if (act === "preview") toast("Running a dry run. It fills the form and stops before Submit. This can take a minute.", "info", 8000);
+            const res = await api(`/api/queue/${id}/${act}`, { method: "POST" });
+            if (act === "preview") {
+                const tone = res.status === "dry-run" ? "success" : res.status === "unavailable" ? "warning" : "warning";
+                toast(res.message || `Preview: ${res.status}`, tone, 12000);
+                const holder = $(`#preview-${id}`);
+                if (holder && res.screenshot) holder.innerHTML = `<img alt="Dry-run preview of the form" src="/api/queue/${id}/preview.png?t=${Date.now()}">`;
+                return;
+            }
+            toast(res.message || (act === "skip" ? "Skipped." : "Done."), "success", 8000);
+            await loadQueue();
+            loadApps({ render: state.view === "pipeline" });
+            loadStats();
+        } catch (e) { toast(e.message, "error"); }
+    });
+}
+
+async function togglePause(btn) {
+    const uid = await requireUserOrToast();
+    if (!uid) return;
+    const paused = !(state.queue.autopilot && state.queue.autopilot.paused);
+    await withBusy(btn, async () => {
+        try {
+            await api(`/api/autopilot/pause?user_id=${encodeURIComponent(uid)}`, { method: "POST", body: { paused } });
+            toast(paused ? "Paused. Any run in progress was stopped and nothing will start." : "Resumed.", paused ? "warning" : "success");
+            await loadQueue();
+        } catch (e) { toast(e.message, "error"); }
     });
 }
 
@@ -1036,8 +1213,9 @@ async function loadApps({ render = true } = {}) {
 
 function nextAction(a) {
     if (a.status === "discovered" || a.status === "preparing") return { act: "generate", label: "Generate answers", icon: "sparkles" };
-    if (a.status === "answers_generated") return { act: "prepare", label: a.ats ? "Open & fill form" : "Open listing", icon: "play" };
-    if (a.status === "ready_for_review") return { act: "submit", label: "Mark submitted", icon: "send" };
+    if (a.status === "answers_generated") return { act: "prepare", label: "Check form (dry run)", icon: "play" };
+    if (a.status === "ready_for_review") return { act: "submit", label: "Apply now", icon: "send" };
+    if (a.status === "queued_for_approval") return { act: "queue", label: "Review", icon: "check-circle" };
     return null;
 }
 
@@ -1092,20 +1270,22 @@ async function generateAnswers(appId, btn) {
 async function prepareApp(appId, btn) {
     await withBusy(btn, async () => {
         try {
+            toast("Checking the form with a dry run. Nothing will be sent. This can take a minute.", "info", 8000);
             const res = await api(`/api/applications/${appId}/prepare`, { method: "POST" });
-            const tone = { ready_for_review: "success", opened_listing: "info", opened_form: "info",
-                           unavailable: "warning", error: "error" }[res.status] || "warning";
-            toast(res.message || `Prepare result: ${res.status}`, tone, 16000);
+            const tone = { ready_for_review: "success", unavailable: "warning", error: "error" }[res.status] || "warning";
+            toast(res.message || `Dry run result: ${res.status}`, tone, 16000);
             await loadApps({ render: state.view === "pipeline" });
         } catch (e) { toast("Prepare failed: " + e.message, "error"); }
     });
 }
 
-async function submitApp(appId, btn) {
+async function submitApp(appId, btn, { manual = false } = {}) {
+    if (!manual && !window.confirm("Apply to this job now? The engine will submit a real application.")) return;
     await withBusy(btn, async () => {
         try {
-            await api(`/api/applications/${appId}/submit`, { method: "POST" });
-            toast("Marked as submitted. Good luck!", "success");
+            const res = await api(`/api/applications/${appId}/submit${manual ? "?manual=true" : ""}`, { method: "POST" });
+            const ok = res.status === "submitted";
+            toast(manual ? "Recorded as submitted. Good luck!" : (res.message || (ok ? "Submitted." : "Not submitted.")), ok ? "success" : "warning", ok ? 6000 : 14000);
             await loadApps({ render: state.view === "pipeline" });
             loadStats();
         } catch (e) { toast(e.message, "error"); }
@@ -1183,7 +1363,9 @@ function renderSheetFromState() {
     const matching = parseList(a.matching_skills);
     const missing = parseList(a.missing_skills);
     const events = (d.history && d.history.events) || [];
-    const evTone = { answers_generated: "info", prepared: "warning", opened_in_browser: "info", prepare_failed: "danger", submitted: "accent" };
+    const evTone = { answers_generated: "info", prepared: "warning", queued: "warning", approved: "info", submitting: "info", previewed: "info",
+                     preview_failed: "danger", apply_failed: "danger", submit_unconfirmed: "danger", needs_answer: "warning", skipped: "neutral",
+                     blocked: "danger", submitted: "accent" };
     const focused = document.activeElement;
     const refocus = focused && $("#appSheet").contains(focused)
         ? (focused.dataset.act ? `[data-act="${focused.dataset.act}"]` : focused.id ? "#" + focused.id : null)
@@ -1205,14 +1387,13 @@ function renderSheetFromState() {
             <h3>Actions</h3>
             <div class="action-grid">
                 <button class="btn ${a.status === "discovered" ? "primary" : "secondary"}" type="button" data-act="generate" data-id="${a.id}">${icon("sparkles")}<span>${a.has_answers ? "Regenerate" : "Generate"} answers</span></button>
-                <button class="btn ${a.status === "answers_generated" ? "primary" : "secondary"}" type="button" data-act="prepare" data-id="${a.id}" ${prepareInfo().available ? "" : "disabled"}>${icon("play")}<span>${a.ats ? `Open &amp; fill ${escapeHtml(a.ats)} form` : "Open listing"}</span></button>
-                <button class="btn ${a.status === "ready_for_review" ? "primary" : "secondary"}" type="button" data-act="submit" data-id="${a.id}" ${a.status === "submitted" ? "disabled" : ""}>${icon("send")}<span>Mark submitted</span></button>
+                <button class="btn ${a.status === "answers_generated" ? "primary" : "secondary"}" type="button" data-act="prepare" data-id="${a.id}" ${prepareInfo().available ? "" : "disabled"}>${icon("play")}<span>Check form (dry run)</span></button>
+                <button class="btn ${a.status === "ready_for_review" ? "primary" : "secondary"}" type="button" data-act="submit" data-id="${a.id}" ${a.status === "submitted" || !a.job_url ? "disabled" : ""}>${icon("send")}<span>Apply now</span></button>
+                <button class="btn ghost" type="button" data-act="manual" data-id="${a.id}" ${a.status === "submitted" ? "disabled" : ""}>${icon("check")}<span>I applied myself</span></button>
             </div>
             ${prepareInfo().available
-                ? `<p class="action-note">${a.ats
-                    ? `${icon("check-circle")}<span><strong>${escapeHtml(a.ats)} form detected.</strong> AutoApply opens it in a browser window on this computer, fills your name, email, phone, resume and matching answers, and leaves the window open. You review it and click Submit yourself; AutoApply never submits.</span>`
-                    : `${icon("info")}<span><strong>Job-board listing.</strong> AutoApply opens it in a browser window. If the listing links to a Greenhouse, Lever, Ashby or Workable form, that form is filled in for you to review; otherwise nothing is filled and you apply on the site.</span>`}</p>`
-                : `<div class="callout warning">${icon("alert")}<div class="callout-body"><strong>Can't open a browser here.</strong> ${escapeHtml(prepareInfo().reason)}</div></div>`}
+                ? `<p class="action-note">${icon("info")}<span><strong>Check form</strong> runs the engine in a hidden browser: it fills the form and stops before Submit, so nothing is sent. <strong>Apply now</strong> asks the engine to submit it for real; it counts as submitted only when the site confirms it on screen.</span></p>`
+                : `<div class="callout warning">${icon("alert")}<div class="callout-body"><strong>The apply engine can't run here.</strong> ${escapeHtml(prepareInfo().reason)}</div></div>`}
             <div class="status-row">
                 <label for="sheetStatus">Status</label>
                 <select id="sheetStatus" data-status="${a.id}">
@@ -1310,6 +1491,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     tagInput.addEventListener("blur", addTagsFromInput);
     $("#sExcludedTags").addEventListener("click", (e) => { if (e.target === e.currentTarget) tagInput.focus(); });
 
+    // Approval queue and mode
+    $("#btnFindJobs").addEventListener("click", (e) => findJobs(e.currentTarget));
+    $("#btnPause").addEventListener("click", (e) => togglePause(e.currentTarget));
+    $$('input[name="applyMode"]').forEach((r) => r.addEventListener("change", () => { $("#autoWarning").hidden = ($('input[name="applyMode"]:checked') || {}).value !== "auto"; }));
+
     // Jobs filter
     $("#jobFilter").addEventListener("input", renderJobs);
     $("#remoteOnly").addEventListener("change", renderJobs);
@@ -1336,6 +1522,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.addEventListener("click", (e) => {
         const t = e.target.closest("button, a, [data-app-card]");
         if (!t) return;
+        if (t.dataset.qAct) return t.dataset.qAct === "find" ? findJobs(t) : queueAct(t.dataset.qAct, t.dataset.id, t);
         if (t.dataset.score) return scoreJob(t.dataset.score, t);
         if (t.dataset.openApp) return openSheet(t.dataset.openApp, t);
         if (t.dataset.act) {
@@ -1343,6 +1530,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (t.dataset.act === "generate") return generateAnswers(id, t);
             if (t.dataset.act === "prepare") return prepareApp(id, t);
             if (t.dataset.act === "submit") return submitApp(id, t);
+            if (t.dataset.act === "manual") return submitApp(id, t, { manual: true });
+            if (t.dataset.act === "queue") { location.hash = "queue"; return; }
         }
         if (t.dataset.resumeExtract) return extractResume(t.dataset.resumeExtract, t);
         if (t.dataset.resumeView) return viewResume(t.dataset.resumeView, t);

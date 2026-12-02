@@ -4,7 +4,7 @@ FREE ONLY, and no credit card. Each provider here is a known company with a perm
 that pass prompts on to other services are left out on purpose, because résumés go through these
 models. Sources: github.com/nejib1/Free-LLM (mirrors free-llm.com, refreshed daily) and github.com/cheahjs/
 free-llm-api-resources. Checked 6 Nov 2026. A provider is skipped until its key is in .env.
-OVH needs no key at all (set AUTOAPPLY_KEYLESS_AI=false to turn it off).
+OVH needs no key at all, so it is off unless AUTOAPPLY_KEYLESS_AI=true.
 
 Models are a fixed list, never "newest": a provider's newest model isn't always free.
 """
@@ -51,8 +51,9 @@ PROVIDERS: List[Dict] = [
 
 
 def keyless_allowed(get: Callable[[str], Optional[str]]) -> bool:
-    """OVH works with no account. AUTOAPPLY_KEYLESS_AI=false turns that off (the tests do)."""
-    return (get("AUTOAPPLY_KEYLESS_AI") or "true").strip().lower() not in ("0", "false", "no", "off")
+    """OVH works with no account, but then prompts go to a service you have no key with, so it is opt-in:
+    AUTOAPPLY_KEYLESS_AI=true turns it on."""
+    return (get("AUTOAPPLY_KEYLESS_AI") or "false").strip().lower() in ("1", "true", "yes", "on")
 
 
 def usable(get: Callable[[str], Optional[str]] = os.getenv, only: Optional[List[str]] = None) -> List[Dict]:
