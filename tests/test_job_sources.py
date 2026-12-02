@@ -156,12 +156,12 @@ def test_search_route_saves_real_listings_and_filters_ineligible():
     assert all(not j["is_filtered_out"] for j in listed)
 
 
-def test_config_lists_sources_and_prepare_status():
+def test_config_lists_sources_and_engine_status():
     from tests.test_app import client
 
     cfg = client.get("/api/config").json()
     ids = [s["id"] for s in cfg["sources"]]
     assert ids == ["remotive", "himalayas", "jobicy", "arbeitnow"]
     assert all(s["homepage"].startswith("https://") for s in cfg["sources"])
-    assert "available" in cfg["prepare"]
+    assert "available" in cfg["engine"]
     assert "indeed" not in cfg["enabled_sources"]

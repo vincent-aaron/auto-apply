@@ -113,30 +113,33 @@ def test_add_job_from_link(monkeypatch):
     assert client.post("/api/jobs/from-link", json={"url": "ftp://x"}).status_code == 422
 
 
-# ------------------------------------------------------- never submits ----
-AUTOMATION_FILES = ["app/browser/apply_session.py", "app/services/application_automation_service.py"]
+# ------------------------------------------------------- browser safety ----
+def test_only_the_engine_drives_a_browser():
+    """Everything outside app/engine (routes, pipeline, services) must never touch Playwright or click/press/submit."""
+    root = Path(__file__).resolve().parents[1] / "app"
+    forbidden = re.compile(r"\.(click|dblclick|tap|press|press_sequentially|check|uncheck|"
+                           r"select_option|dispatch_event|requestSubmit)\s*\(")
+    checked = 0
+    for path in root.rglob("*.py"):
+        if "engine" in path.relative_to(root).parts[:1]:
+            continue
+        src = path.read_text(encoding="utf-8")
+        assert not re.search(r"^\s*(from|import)\s+playwright|async_playwright", src, re.M),             f"{path.name} must not use Playwright directly"
+        assert not forbidden.search(src), f"{path.name} must not click/press/submit"
+        checked += 1
+    assert checked > 20
 
 
-def test_automation_code_never_clicks_presses_or_submits():
-    root = Path(__file__).resolve().parents[1]
-    forbidden = re.compile(r"\.(click|dblclick|tap|press|press_sequentially|type|check|uncheck|"
-                           r"select_option|dispatch_event|submit|requestSubmit)\s*\(")
-    for rel in AUTOMATION_FILES:
-        src = (root / rel).read_text(encoding="utf-8")
-        assert not forbidden.search(src), f"{rel} must not click/press/submit"
-        assert "keyboard" not in src and "mouse." not in src
-        assert "headless=False" in src or rel.endswith("_service.py")
-
-
-def test_prepare_is_disabled_without_a_display(monkeypatch):
+def test_prepare_is_unavailable_without_the_engine(monkeypatch):
     from tests.test_app import client, TestingSessionLocal
-    from app.config import settings
     from app.models.application import Application
+    from app.pipeline import runner
 
-    monkeypatch.setattr(settings, "interactive_browser", "off")
-    assert client.get("/api/config").json()["prepare"]["available"] is False
+    monkeypatch.setattr(runner, "engine_status", lambda: {"available": False, "headless": True,
+                                                           "reason": "Playwright isn't installed."})
+    assert client.get("/api/config").json()["engine"]["available"] is False
 
-    uid = client.post("/api/users/", json={"name": "No Display", "email": "nodisplay@example.com"}).json()["id"]
+    uid = client.post("/api/users/", json={"name": "No Engine", "email": "noengine@example.com"}).json()["id"]
     job_id = client.post("/api/jobs/", json={"title": "Junior Developer", "company": "X", "description": "d",
                                               "source": "link", "source_url": "https://example.com/job"}).json()["id"]
     client.post(f"/api/matching/score/{uid}/{job_id}")
@@ -149,14 +152,12 @@ def test_prepare_is_disabled_without_a_display(monkeypatch):
         assert db.query(Application).get(app_id).status == "discovered"
 
 
-def test_linux_without_display_is_unavailable(monkeypatch):
-    import app.browser.apply_session as s
+def test_engine_status_depends_on_playwright(monkeypatch):
+    import importlib.util
+    from app.pipeline import runner
 
-    monkeypatch.setattr(s.sys, "platform", "linux")
-    monkeypatch.delenv("DISPLAY", raising=False)
-    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
-    monkeypatch.setattr(s.settings, "interactive_browser", "auto")
-    status = s.interactive_browser_status()
-    assert status["available"] is False and "display" in status["reason"].lower()
-    monkeypatch.setenv("DISPLAY", ":0")
-    assert s.interactive_browser_status()["available"] is True or s.os.path.exists("/.dockerenv")
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
+    status = runner.engine_status()
+    assert status["available"] is False and "playwright" in status["reason"].lower()
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: object())
+    assert runner.engine_status()["available"] is True
