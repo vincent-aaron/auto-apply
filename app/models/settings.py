@@ -36,6 +36,21 @@ class Settings(Base):
     # Job sources to enable (comma-separated)
     enabled_sources = Column(String, default="remotive,himalayas,jobicy")
     
+    # How applications are sent
+    #   "approve": jobs are only queued; nothing is submitted until you approve it (default)
+    #   "auto":    the scheduler applies on its own, within the caps below
+    apply_mode = Column(String, default="approve")
+    auto_interval_hours = Column(Integer, default=6)
+    max_per_run = Column(Integer, default=5)
+    max_per_day = Column(Integer, default=15)
+    paused = Column(Boolean, default=False)          # kill switch: nothing runs while True
+    last_run_at = Column(DateTime, nullable=True)    # last scheduled/manual pipeline run
+    # Sites that need your own signed-in browser (JobStreet, Indeed, Glassdoor). Opt-in.
+    allow_job_sites = Column(Boolean, default=False)
+    # Job titles to look for (comma-separated) and details application forms ask for
+    search_keywords = Column(String, default="Software Developer,Web Developer,Software Engineer,Full Stack Developer")
+    notice_period = Column(String, default="")
+
     # Timestamps
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

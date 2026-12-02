@@ -22,11 +22,17 @@ class Application(Base):
     matching_explanation = Column(Text, nullable=True)
     
     # Status
-    status = Column(String, default="discovered")  # discovered, preparing, ready_for_review, submitted, rejected
+    # discovered, preparing, ready_for_review, queued_for_approval, approved, submitting,
+    # submitted, failed, skipped, needs_answer, rejected
+    status = Column(String, default="discovered")
     
     # Application answers
     generated_answers = Column(Text, nullable=True)  # JSON
     
+    # Approval queue: drafted cover letter and the last dry-run preview screenshot
+    cover_letter = Column(Text, nullable=True)
+    preview_path = Column(String, nullable=True)
+
     # Submission tracking
     submitted_at = Column(DateTime, nullable=True)
     notes = Column(Text, nullable=True)

@@ -55,7 +55,7 @@ async def update_settings(user_id: str, settings_update: SettingsUpdate, db: Ses
         )
         db.add(settings)
     
-    update_data = settings_update.dict(exclude_unset=True)
+    update_data = settings_update.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(settings, field, value)
     
