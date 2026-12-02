@@ -7,7 +7,7 @@ from app.models.application import Application, ApplicationEvent
 from app.models.job import Job
 from app.models.user import UserProfile
 from app.models.resume import Resume
-from app.services.application_automation_service import application_automation_service
+from app.pipeline import autopilot, runner
 from app.services.ai_service import ai_service
 import uuid
 from datetime import datetime
@@ -114,109 +114,86 @@ async def prepare_application(
     application_id: str,
     db: Session = Depends(get_db),
 ):
-    """Prepare application for submission (browser automation)."""
+    """Check the form with the engine's dry run: it fills what it safely can, saves a screenshot and
+    stops before Submit. Nothing is ever sent from here."""
     application = db.query(Application).filter(Application.id == application_id).first()
     if not application:
         raise HTTPException(status_code=404, detail="Application not found")
 
     job = db.query(Job).filter(Job.id == application.job_id).first()
     user = db.query(UserProfile).filter(UserProfile.id == application.user_id).first()
-
     if not job or not user or not job.source_url:
         raise HTTPException(status_code=400, detail="Missing required information")
 
-    status_info = application_automation_service.status()
+    status_info = runner.engine_status()
     if not status_info["available"]:
         return {"status": "unavailable", "message": status_info["reason"]}
+    if autopilot.is_busy():
+        raise HTTPException(status_code=409, detail="A run is already in progress. Try again when it finishes.")
 
-    # Candidate info (only what the user entered in their profile)
-    names = (user.name or "").split()
-    candidate_info = {
-        "first_name": names[0] if names else "",
-        "last_name": " ".join(names[1:]) if len(names) > 1 else "",
-        "full_name": user.name or "",
-        "email": user.email,
-        "phone": user.phone,
-        "location": user.location,
-    }
-
-    # Attach the latest resume for auto-upload if available
-    resume = _latest_resume(db, user.id)
-
-    # Get generated answers
-    generated_answers = json.loads(application.generated_answers or "{}")
-
-    # Prepare application
-    result = await application_automation_service.prepare_application(
-        job.source_url,
-        candidate_info,
-        generated_answers,
-        resume_path=resume.file_path if resume else None,
-    )
-
-    if result["status"] == "ready_for_review":
-        application.status = result["status"]
-        filled = ", ".join(result.get("filled") or [])
-        event = ApplicationEvent(
-            id=str(uuid.uuid4()),
-            application_id=application_id,
-            event_type="prepared",
-            description=(f"{result.get('ats') or 'Application'} form opened in a browser and filled"
-                         f"{': ' + filled if filled else ''}"
-                         f"{' + resume' if result.get('resume_uploaded') else ''}. Waiting for you to submit."),
-        )
-        db.add(event)
+    result = await autopilot.preview(db, application)
+    if result["status"] in ("dry-run", "ready"):
+        application.status = "ready_for_review"
+        autopilot.add_event(db, application, "prepared",
+                            "Form checked with a dry run (nothing was sent). Waiting for you to apply.")
         db.commit()
-    elif result["status"] in ("opened_listing", "opened_form"):
-        event = ApplicationEvent(
-            id=str(uuid.uuid4()),
-            application_id=application_id,
-            event_type="opened_in_browser",
-            description=result.get("message", "Opened in a browser window"),
-        )
-        db.add(event)
-        db.commit()
-    elif result["status"] == "error":
-        # Record the attempt in events so the user can see what happened
-        event = ApplicationEvent(
-            id=str(uuid.uuid4()),
-            application_id=application_id,
-            event_type="prepare_failed",
-            description=result.get("message", "Failed to prepare application")
-        )
-        db.add(event)
-        db.commit()
-
-    return result
+        return {"status": "ready_for_review", "message": result.get("message") or "The form was filled in a dry run; nothing was sent.",
+                "screenshot": result.get("screenshot")}
+    if result["status"] == "unavailable":
+        return result
+    return {"status": "error", "message": result.get("message") or f"Dry run ended as {result['status']}"}
 
 
 @router.post("/{application_id}/submit")
 async def submit_application(
     application_id: str,
+    manual: bool = False,
     db: Session = Depends(get_db)
 ):
-    """Mark application as submitted"""
+    """Apply to this one job because you asked to (the engine submits it and records what the site confirmed).
+
+    manual=true, or a job with no application link, only records that you applied yourself.
+    """
     application = db.query(Application).filter(Application.id == application_id).first()
     if not application:
         raise HTTPException(status_code=404, detail="Application not found")
-    
+
+    job = db.query(Job).filter(Job.id == application.job_id).first()
+    if not manual and job and job.source_url:
+        if application.status == "submitted":
+            raise HTTPException(status_code=409, detail="Already submitted")
+        if autopilot.is_busy():
+            raise HTTPException(status_code=409, detail="A run is already in progress. Try again when it finishes.")
+        user = db.query(UserProfile).filter(UserProfile.id == application.user_id).first()
+        application.status = "approved"          # your click is the approval
+        autopilot.add_event(db, application, "approved", "You asked to apply to this job")
+        db.commit()
+        outcome = await autopilot.apply_approved(db, user, only=[application_id])
+        db.refresh(application)
+        return {
+            "application_id": application_id, "status": application.status,
+            "submitted_at": application.submitted_at, "engine": outcome,
+            "message": ("Submitted: the site confirmed it on screen." if application.status == "submitted"
+                        else (application.notes or outcome.get("reason") or "The engine could not submit this application.")),
+        }
+
     application.status = "submitted"
     application.submitted_at = datetime.utcnow()
-    
+
     event = ApplicationEvent(
         id=str(uuid.uuid4()),
         application_id=application_id,
         event_type="submitted",
-        description="Application submitted by user"
+        description="Marked as submitted by you"
     )
     db.add(event)
     db.commit()
-    
+
     return {
         "application_id": application_id,
         "status": "submitted",
         "submitted_at": application.submitted_at,
-        "message": "Application submitted successfully! We will track its status."
+        "message": "Application recorded as submitted. We will track its status."
     }
 
 

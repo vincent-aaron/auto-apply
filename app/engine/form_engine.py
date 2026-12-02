@@ -319,7 +319,7 @@ async def run_application(page: Page, profile: Dict[str, Any], memory: AnswerMem
 
         frame = await _find_frame(page)
         unanswered, handled = [], set()
-        # Several passes: picking an option can reveal new fields (e.g. "Upload a resume").
+        # Multiple passes: picking an option can reveal new fields (e.g. "Upload a resume").
         for _ in range(3):
             fields = await frame.evaluate(COLLECT_JS)
             todo = [f for f in fields if needs_filling(f, profile) and (f["kind"], f["question"]) not in handled]

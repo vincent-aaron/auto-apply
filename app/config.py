@@ -35,12 +35,9 @@ class Settings(BaseSettings):
     allow_remote: bool = True
     allow_fresh_graduate: bool = True
 
-    # Browser automation for "Prepare form".
-    # "auto": open a VISIBLE browser when a display is available (Windows/macOS, or Linux
-    #         with DISPLAY/WAYLAND_DISPLAY); disabled in headless servers / Docker.
-    # "off":  never open a browser (the Prepare button is disabled with an explanation).
-    interactive_browser: str = "auto"
-    browser_timeout_seconds: int = 30
+    # Scheduler: ticks every minute inside the app and runs the pipeline when it is due.
+    # Set ENABLE_SCHEDULER=false to run only what you click (e.g. in tests).
+    enable_scheduler: bool = True
 
     # Job sources: free public job-board APIs (no scraping). See README "Job sources".
     enable_remotive: bool = True

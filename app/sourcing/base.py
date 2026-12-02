@@ -27,7 +27,7 @@ def clean_html(text: str, limit: int = 8000) -> str:
 
 
 def fingerprint(company: str, title: str) -> str:
-    """Same job posted on several boards -> same fingerprint."""
+    """Same job posted on multiple boards -> same fingerprint."""
     norm = lambda s: re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
     return f"{norm(company)}|{norm(title)}"
 

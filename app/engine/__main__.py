@@ -132,7 +132,7 @@ def plain_error(e: Exception) -> str:
     return f"{type(e).__name__}: {text.splitlines()[0][:200] if text else ''}"
 
 
-def _vera_bug(row: dict) -> bool:
+def _board_refusal(row: dict) -> bool:
     """A failure that wasn't the job's fault: the board refusing the account's submits for now ("Something has gone
     wrong"; JobStreet does this after about 75 applications in 24 hours). It never counts against trying the job again."""
     return row.get("status") == "failed" and "Something has gone wrong" in (row.get("reason") or "")
@@ -147,7 +147,7 @@ def held_back(rows: List[dict], answerable) -> Optional[tuple]:
     """Why a job isn't worth opening again, from its earlier attempts: (status, reason, questions), or None to try it.
     answerable(question) says whether there's an answer now, saved by you or from your profile."""
     tries = [r for r in rows if r.get("status") in ("failed", "needs_answer") and not (r.get("reason") or "").startswith(WAITING)
-             and not _vera_bug(r)]
+             and not _board_refusal(r)]
     if not tries:
         return None
     if any(SUBMIT_UNCONFIRMED in (r.get("reason") or "") for r in tries):
@@ -517,8 +517,8 @@ async def cmd_apply(args):
     if state.get("_spec") != spec:
         state.update(_spec=spec, _spec_time=datetime.now().isoformat(timespec="seconds"))
         save_state(state)
-    refused = {r["url"] for r in history if _vera_bug(r)}
-    bug_failed = {u for u in refused if not any(r["url"] == u and r["status"] == "failed" and not _vera_bug(r) for r in history)}
+    refused = {r["url"] for r in history if _board_refusal(r)}
+    bug_failed = {u for u in refused if not any(r["url"] == u and r["status"] == "failed" and not _board_refusal(r) for r in history)}
     done_urls = {r["url"] for r in history
                  if (r["status"] in ("submitted", "skipped") and not _gave_up_over_bug(r, bug_failed))
                  or (r["status"] == "filtered" and r["time"] >= state["_spec_time"] and not re.search("no location listed|another run", r.get("reason") or ""))}
@@ -654,7 +654,7 @@ async def cmd_apply(args):
 
         # Printed so a long search doesn't look stuck. Only jobs it will really open count.
         print(f"QUEUE {len(queue)}", flush=True)
-        # 2) Apply: several jobs at once, each in its own tab. Boards get only a few at a time, because a burst is what sets off bot checks.
+        # 2) Apply: a few jobs at once, each in its own tab. Boards get only a few at a time, because a burst is what sets off bot checks.
         sent = 0
         applied_to: Dict[str, int] = {}
         refused_in_a_row: Dict[str, int] = {}
@@ -757,7 +757,7 @@ async def cmd_apply(args):
                             refused_in_a_row[key] = 0
                             applied_to[company_key(job.get("company", ""))] = applied_to.get(company_key(job.get("company", "")), 0) + 1
                         elif result.status == "failed" and BOARD_REFUSED in (result.reason or ""):
-                            # The board itself turned the submit down. Several in a row means it's refusing this account
+                            # The board itself turned the submit down. A few in a row means it's refusing this account
                             # for now (JobStreet: about 75 applications in 24 hours), so stop instead of burning the queue.
                             refused_in_a_row[key] = refused_in_a_row.get(key, 0) + 1
                             if refused_in_a_row[key] >= REFUSALS_BEFORE_REST and key not in blocked_now:
