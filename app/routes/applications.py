@@ -12,7 +12,10 @@ import uuid
 
 def _serialize_application(app: Application, db: Session) -> dict:
     """Serialize an application together with its job details."""
+    from app.services.ats import detect_ats
+
     job = db.query(Job).filter(Job.id == app.job_id).first()
+    ats = detect_ats(job.source_url) if job else None
     return {
         "id": app.id,
         "user_id": app.user_id,
@@ -24,6 +27,10 @@ def _serialize_application(app: Application, db: Session) -> dict:
         "is_remote": job.is_remote if job else False,
         "salary_min": job.salary_min if job else None,
         "salary_max": job.salary_max if job else None,
+        "salary_currency": job.salary_currency if job else None,
+        "source": job.source if job else None,
+        # Application form type detected from the job URL (None = job-board listing)
+        "ats": ats.name if ats else None,
         "compatibility_score": app.compatibility_score,
         "matching_skills": app.matching_skills,
         "missing_skills": app.missing_skills,

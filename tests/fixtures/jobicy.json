@@ -1,0 +1,321 @@
+{
+ "apiVersion": "2.2.19",
+ "documentationUrl": "https://jobi.cy/apidocs",
+ "friendlyNotice": "Thanks for using Jobicy API! Please ensure Jobicy is clearly credited with a direct link to the source, and all application buttons redirect to the original job URL provided in this feed. That’s all! You might be building something amazing, we wish you the best of luck!",
+ "jobCount": 50,
+ "lastUpdate": "2026-11-17T13:39:12+00:00",
+ "nextCursor": "AgAAAABq_Ow3AAAAAGr18LkAAAAAAAJ3mx-fFUe9xcBpgexMe5IUCOoIZyao7lmEXdf6A8okXilgmSenRChQ-eRbe2KP8LXKZ9X2OaXYMdzVASY1rbpBj9Y",
+ "hasMore": true,
+ "appliedFilters": {
+  "count": 50,
+  "geo": "philippines"
+ },
+ "jobs": [
+  {
+   "id": 162979,
+   "url": "https://jobicy.com/jobs/162979-platform-engineer-compute",
+   "jobSlug": "162979-platform-engineer-compute",
+   "jobTitle": "Platform Engineer - Compute",
+   "companyName": "Supabase",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/06/611d3bfa-221.png",
+   "jobIndustry": [
+    "DevOps & Infrastructure"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Anywhere",
+   "jobLevel": "Any",
+   "jobExcerpt": "About the Role We are seeking a platform engineer to join our Compute team. This team owns the critical systems that power project provisioning, scaling, and the compute that our users rely on every d",
+   "jobDescription": "<h3><strong>About the Role</strong></h3>\n<p>We are seeking a platform engineer to join our Compute team. This team owns the critical systems that power project provisioning, scaling, and the compute that our users rely on every day.</p>\n<p>You’ll work on the core platform that ensures <a href=\"https://jobicy.com/company/supabase\" target=\"_blank\" rel=\"noopener\">Supabase</a> can seamlessly scale<br>across multiple regions, handle high-volume workloads, and provide<br>low-latency, highly available compute services.</p>\n<p>You'll design, build, and operate systems that are both robust and highly<br>automated — enabling us to provision new projects reliably at scale,<br>optimize resource utilizat",
+   "pubDate": "2026-11-17T13:39:12+00:00"
+  },
+  {
+   "id": 162732,
+   "url": "https://jobicy.com/jobs/162732-customer-support-coach-rms",
+   "jobSlug": "162732-customer-support-coach-rms",
+   "jobTitle": "Customer Support Coach - RMS",
+   "companyName": "Cloudbeds",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/3aef1a38-221.png",
+   "jobIndustry": [
+    "Technical Support"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Philippines",
+   "jobLevel": "Any",
+   "jobExcerpt": "What Makes Cloudbeds Unique At Cloudbeds, we're not just building software, we're transforming hospitality. Our platform powers hotels across 150 countries, processing billions in bookings annually. F",
+   "jobDescription": "<p><strong>What Makes <a href=\"https://jobicy.com/company/cloudbeds\" target=\"_blank\" rel=\"noopener\">Cloudbeds</a> Unique</strong></p>\n<p>At <a href=\"https://www.cloudbeds.com/\" rel=\"nofollow ugc noopener\" target=\"_blank\">Cloudbeds</a>, we're not just building software, we're transforming hospitality. Our platform powers hotels across 150 countries, processing billions in bookings annually. From boutique properties to large hotel groups, we help hoteliers transform operations and uplevel their commercial strategy through a unified platform that integrates with hundreds of partners. And we do it with a completely remote team. Imagine working alongside global innovators to build AI-powered solu",
+   "pubDate": "2026-11-17T06:49:24+00:00"
+  },
+  {
+   "id": 155566,
+   "url": "https://jobicy.com/jobs/155566-international-audio-video-remote-soninke-interpreter",
+   "jobSlug": "155566-international-audio-video-remote-soninke-interpreter",
+   "jobTitle": "International Audio/Video Remote Soninke Interpreter",
+   "companyName": "Language Services Associates",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/2a0ea3d8-221.png",
+   "jobIndustry": [
+    "Customer Support & Success"
+   ],
+   "jobType": [
+    "Contract"
+   ],
+   "jobGeo": "Anywhere",
+   "jobLevel": "Any",
+   "jobExcerpt": "Overview: As an Internationally based audio/video interpreter for Soninke and French or Arabic in LSA’s network of Independently Contracted Interpreters, you are responsible for handling telephone cal",
+   "jobDescription": "<p><strong>Overview: </strong></p>\r\n<p>As an Internationally based audio/video interpreter for Soninke and French or Arabic in LSA’s network of Independently Contracted Interpreters, you are responsible for handling telephone calls on demand and facilitating language communication for the Limited English Proficient (LEP) community in a variety of settings. Language Services Associates is continuously accepting qualified interpreters! </p>\r\n<p>  </p>\r\n<p><strong>Responsibilities: </strong></p>\r\n<p>·         Provide effective audio and video interpreting through a web based platform </p>\r\n<p>·         Answer inbound calls in a timely manner </p>\r\n<p>·         Provide superior customer service ",
+   "pubDate": "2026-11-17T03:25:15+00:00"
+  },
+  {
+   "id": 155560,
+   "url": "https://jobicy.com/jobs/155560-international-audio-video-remote-lao-loatian-interpreter",
+   "jobSlug": "155560-international-audio-video-remote-lao-loatian-interpreter",
+   "jobTitle": "International Audio/Video Remote Lao/Loatian Interpreter",
+   "companyName": "Language Services Associates",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/2a0ea3d8-221.png",
+   "jobIndustry": [
+    "Education & E-learning"
+   ],
+   "jobType": [
+    "Contract"
+   ],
+   "jobGeo": "Anywhere",
+   "jobLevel": "Any",
+   "jobExcerpt": "Overview: As an audio/video interpreter for Lao/Loatian in LSA’s network of Independently Contracted Interpreters, you are responsible for handling audio and video calls on demand and facilitating lan",
+   "jobDescription": "<p><strong>Overview</strong>:</p>\r\n<p>As an audio/video interpreter for Lao/Loatian in LSA’s network of Independently Contracted Interpreters, you are responsible for handling audio and video calls on demand and facilitating language communication for the Limited English Proficient (LEP) community in a variety of settings.  Language Services Associates is continuously accepting qualified interpreters! </p>\r\n<p><strong>Responsibilities</strong>:</p>\r\n<p>·         Provide effective audio and video interpreting through a web based platform </p>\r\n<p>·         Answer inbound calls in a timely manner </p>\r\n<p>·         Provide superior customer service </p>\r\n<p>·         Adhere to Code of Professi",
+   "pubDate": "2026-11-17T03:25:13+00:00"
+  },
+  {
+   "id": 150767,
+   "url": "https://jobicy.com/jobs/150767-ai-technical-mentor-independent-contractor-us-canada-europe-mena-india-apac-timezones",
+   "jobSlug": "150767-ai-technical-mentor-independent-contractor-us-canada-europe-mena-india-apac-timezones",
+   "jobTitle": "AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, APAC)",
+   "companyName": "Udacity",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2024/02/e4374c0d-221.jpeg",
+   "jobIndustry": [
+    "Education & E-learning"
+   ],
+   "jobType": [
+    "Contract"
+   ],
+   "jobGeo": "APAC,  EMEA,  Canada,  Europe,  USA",
+   "jobLevel": "Senior",
+   "jobExcerpt": "About Us Udacity is now an Accenture company, and exciting things are happening!  We are on a mission of forging futures in tech through radical talent transformation in digital technologies. We offer",
+   "jobDescription": "<p><strong>About Us</strong></p>\r\n<p>Udacity is now an Accenture company, and exciting things are happening! 🚀 We are on a mission of forging futures in tech through <strong><em>radical</em></strong> talent transformation in digital technologies. We offer a unique and immersive online learning platform, powering corporate technical training in fields such as Artificial Intelligence, Machine Learning, Data Science, Autonomous Systems, Cloud Computing and more. Our rapidly growing global organization is revolutionizing how the enterprise market bridges the talent shortage and skills gaps during their digital transformation journey.</p>\r\n<p>Recognized for its innovative impact, Udacity part of ",
+   "pubDate": "2026-11-17T03:25:11+00:00"
+  },
+  {
+   "id": 150763,
+   "url": "https://jobicy.com/jobs/150763-agentic-ai-technical-mentor-independent-contractor-us-canada-europe-mena-india-apac-timezones",
+   "jobSlug": "150763-agentic-ai-technical-mentor-independent-contractor-us-canada-europe-mena-india-apac-timezones",
+   "jobTitle": "Agentic AI Technical Mentor - Independent Contractor (US Canada, Europe, MENA, APAC)",
+   "companyName": "Udacity",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2024/02/e4374c0d-221.jpeg",
+   "jobIndustry": [
+    "Education & E-learning"
+   ],
+   "jobType": [
+    "Contract"
+   ],
+   "jobGeo": "APAC,  Canada,  Europe,  USA",
+   "jobLevel": "Senior",
+   "jobExcerpt": "About Us Udacity is now an Accenture company, and exciting things are happening!  We are on a mission of forging futures in tech through radical talent transformation in digital technologies. We offer",
+   "jobDescription": "<p><strong>About Us</strong></p>\r\n<p>Udacity is now an Accenture company, and exciting things are happening! 🚀 We are on a mission of forging futures in tech through <strong><em>radical</em></strong> talent transformation in digital technologies. We offer a unique and immersive online learning platform, powering corporate technical training in fields such as Artificial Intelligence, Machine Learning, Data Science, Autonomous Systems, Cloud Computing and more. Our rapidly growing global organization is revolutionizing how the enterprise market bridges the talent shortage and skills gaps during their digital transformation journey.</p>\r\n<p>Recognized for its innovative impact, Udacity part of ",
+   "pubDate": "2026-11-17T03:25:09+00:00"
+  },
+  {
+   "id": 153327,
+   "url": "https://jobicy.com/jobs/153327-digital-designer",
+   "jobSlug": "153327-digital-designer",
+   "jobTitle": "Digital Designer",
+   "companyName": "Who Gives A Crap",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/389bf597-221.png",
+   "jobIndustry": [
+    "Web, UI & UX Design"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "Philippines",
+   "jobLevel": "Any",
+   "jobExcerpt": "Digital Designer PH location / Remote first Want to challenge yourself at a purpose-led scale up AND make a difference in the world? Come join the revolootion! Funny name, serious business We make eco",
+   "jobDescription": "<h3><strong>Digital Designer </strong></h3>\n<p><strong>PH location / </strong><strong>Remote first </strong></p>\n<p>Want to challenge yourself at a purpose-led scale up AND make a difference in the world? Come join the revolootion!</p>\n<p><strong>Funny name, serious business</strong> We make eco-friendly products and donate 50% of our profits to provide clean water and help build toilets for the billions of people who lack proper access. So far, we’ve contributed over $18 million AUD (roughly $12.5 million USD) to fund sanitation projects around the globe. Basically, we’re really good at doing good. With hubs in Australia, the Philippines, China, the US, UK and Europe, our amazing team of 20",
+   "pubDate": "2026-11-17T02:50:23+00:00"
+  },
+  {
+   "id": 150701,
+   "url": "https://jobicy.com/jobs/150701-part-time-virtual-travel-assistant-affiliate-recruiter-management",
+   "jobSlug": "150701-part-time-virtual-travel-assistant-affiliate-recruiter-management",
+   "jobTitle": "Part-Time Virtual Travel Assistant & Affiliate Recruiter Management",
+   "companyName": "The Flex",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/5b85d3fa-221.jpeg",
+   "jobIndustry": [
+    "Admin & Virtual Assistance"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC,  Philippines",
+   "jobLevel": "Any",
+   "jobExcerpt": "We seek a detail-oriented and proactive Virtual Assistant &amp; Affiliate Recruiter to manage reviews across various Online Travel Agencies (OTAs) and our market exposure. Responsibilities:1. Travel B",
+   "jobDescription": "<p style=\"min-height:1.5em\">We seek a detail-oriented and proactive <strong>Virtual  Assistant &amp; Affiliate Recruiter</strong> to manage reviews across various Online Travel Agencies (OTAs) and  our market exposure. </p><p style=\"min-height:1.5em\"></p><h3><strong>Responsibilities:</strong></h3><p style=\"min-height:1.5em\"><strong>1. Travel Booking &amp; Management:</strong></p><ul style=\"min-height:1.5em\"><li><p style=\"min-height:1.5em\">Book accommodations, flights, and other travel-related services on platforms like Airbnb, <a target=\"_blank\" rel=\"noopener noreferrer nofollow\" href=\"http://Booking.com\">Booking.com</a>, Expedia, and others.</p></li><li><p style=\"min-height:1.5em\">Ensure al",
+   "pubDate": "2026-11-17T02:45:28+00:00"
+  },
+  {
+   "id": 162561,
+   "url": "https://jobicy.com/jobs/162561-senior-product-manager-fraud-risk",
+   "jobSlug": "162561-senior-product-manager-fraud-risk",
+   "jobTitle": "Senior Product Manager, Fraud & Risk",
+   "companyName": "Tala",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2022/02/a788b3a65c0fc717303f0b5b049cc7e6.jpeg",
+   "jobIndustry": [
+    "Product & Operations"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC",
+   "jobLevel": "Senior",
+   "jobExcerpt": "About Tala Tala is the AI-native credit infrastructure that connects global capital to the global majority. We combine proprietary risk intelligence with an expanding network of capital and distributi",
+   "jobDescription": "<p><strong>About <a href=\"https://jobicy.com/company/tala\" target=\"_blank\" rel=\"noopener\">Tala</a></strong></p>\n<p>Tala is the AI-native credit infrastructure that connects global capital to the global majority. We combine proprietary risk intelligence with an expanding network of capital and distribution partners to power credit access at scale. To date, Tala has distributed more than $9 billion in capital to more than 14 million customers across Africa, Latin America, and Asia, building the definitive contextual dataset on thin-file borrowers in emerging markets. Tala is now converting that foundation into shared infrastructure that partners, capital providers, and ecosystems can build on.",
+   "pubDate": "2026-11-16T11:52:12+00:00"
+  },
+  {
+   "id": 162556,
+   "url": "https://jobicy.com/jobs/162556-senior-cloud-infrastructure-engineer",
+   "jobSlug": "162556-senior-cloud-infrastructure-engineer",
+   "jobTitle": "Senior Cloud Infrastructure Engineer",
+   "companyName": "Tala",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2022/02/a788b3a65c0fc717303f0b5b049cc7e6.jpeg",
+   "jobIndustry": [
+    "DevOps & Infrastructure"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC",
+   "jobLevel": "Senior",
+   "jobExcerpt": "About Tala Tala is the AI-native credit infrastructure that connects global capital to the global majority. We combine proprietary risk intelligence with an expanding network of capital and distributi",
+   "jobDescription": "<p><strong>About <a href=\"https://jobicy.com/company/tala\" target=\"_blank\" rel=\"noopener\">Tala</a></strong></p>\n<p>Tala is the AI-native credit infrastructure that connects global capital to the global majority. We combine proprietary risk intelligence with an expanding network of capital and distribution partners to power credit access at scale. To date, Tala has distributed more than $9 billion in capital to more than 14 million customers across Africa, Latin America, and Asia, building the definitive contextual dataset on thin-file borrowers in emerging markets. Tala is now converting that foundation into shared infrastructure that partners, capital providers, and ecosystems can build on.",
+   "pubDate": "2026-11-16T11:52:01+00:00"
+  },
+  {
+   "id": 155441,
+   "url": "https://jobicy.com/jobs/155441-lead-product-manager-digital-assets",
+   "jobSlug": "155441-lead-product-manager-digital-assets",
+   "jobTitle": "Lead Product Manager, Digital Assets",
+   "companyName": "CertiK",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2021/03/Jobicy-210308091023-955845.jpg",
+   "jobIndustry": [
+    "Product & Operations"
+   ],
+   "jobType": [
+    "Contract"
+   ],
+   "jobGeo": "APAC",
+   "jobLevel": "Senior",
+   "jobExcerpt": "About the Company Born from groundbreaking research at Columbia University and Yale University, CertiK is a leading Web3 security company focused on securing blockchain protocols, smart contracts, and",
+   "jobDescription": "<p><strong>About the Company</p>\n<p></strong></p>\n<p>Born from groundbreaking research at Columbia University and Yale University, CertiK is a leading Web3 security company focused on securing blockchain protocols, smart contracts, and decentralized applications through cutting-edge security research, formal verification, and AI-powered technology. Founded in 2017 and headquartered in New York City, CertiK provides end-to-end security solutions including smart contract audits, penetration testing, on-chain monitoring, incident response, and compliance services for some of the largest projects in the digital asset ecosystem.</p>\n<p>Today, CertiK supports thousands of enterprise clients and We",
+   "pubDate": "2026-11-16T03:20:22+00:00"
+  },
+  {
+   "id": 145995,
+   "url": "https://jobicy.com/jobs/145995-ubuntu-linux-kernel-test-engineer",
+   "jobSlug": "145995-ubuntu-linux-kernel-test-engineer",
+   "jobTitle": "Ubuntu Linux Kernel Test Engineer",
+   "companyName": "Canonical",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/b4d068a9-221-1.png",
+   "jobIndustry": [
+    "QA & Testing"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC,  China",
+   "jobLevel": "Senior",
+   "jobExcerpt": "Ubuntu is the most widely used Linux distribution in the world, delivering kernels across a vast matrix of versions, architectures, and configurations – with up to 15 years of security and maintenance",
+   "jobDescription": "<p>Ubuntu is the most widely used Linux distribution in the world, delivering kernels across a vast matrix of versions, architectures, and configurations – with up to 15 years of security and maintenance commitments for Long Term Support (LTS) releases. Ensuring the quality and reliability of these kernels demands a dedicated, systematic approach to testing at scale.</p><p>The Canonical Kernel Team is looking for a Test Engineer to take ownership of our kernel testing strategy and infrastructure. You will design and maintain test plans covering functional correctness, stability, performance, and security. You will build and evolve automated test frameworks – including stress testing, fuzzing",
+   "pubDate": "2026-11-16T03:11:35+00:00"
+  },
+  {
+   "id": 149126,
+   "url": "https://jobicy.com/jobs/149126-legal-consultant-financial-services-2",
+   "jobSlug": "149126-legal-consultant-financial-services-2",
+   "jobTitle": "Legal Consultant - Financial Services",
+   "companyName": "Axiom",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/08/1c48ca0c-221.jpeg",
+   "jobIndustry": [
+    "Legal & Compliance"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC,  Hong Kong",
+   "jobLevel": "Senior",
+   "jobExcerpt": "Currently, we're hiring Financial Services Legal Consultants to join us with: Minimum of 1 years’ experience within the general banking / regulatory compliance / banking finance areas. In-house legal ",
+   "jobDescription": "<p>Currently, we're hiring <strong>Financial Services Legal Consultants </strong>to join us with:</p><ul>\n<li>Minimum of 1 years’ experience within the general banking / regulatory compliance / banking finance areas.</li>\n<li>In-house legal experience is preferred (directly, or as a secondee) though not essential.</li>\n<li>Strong commercial understanding and excellent interpersonal skills.</li>\n<li>Ability to develop and maintain excellent working relationships with stakeholders, with a view of providing commercially tailored advice.</li>\n</ul><p><strong>The responsibilities for this role will include:</strong></p><ul>\n<li>Working with and advising business clients directly, while providing ",
+   "pubDate": "2026-11-16T03:05:32+00:00"
+  },
+  {
+   "id": 149125,
+   "url": "https://jobicy.com/jobs/149125-senior-legal-counsel-2",
+   "jobSlug": "149125-senior-legal-counsel-2",
+   "jobTitle": "Senior Legal Counsel",
+   "companyName": "Axiom",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/08/1c48ca0c-221.jpeg",
+   "jobIndustry": [
+    "Legal & Compliance"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC,  Australia",
+   "jobLevel": "Senior",
+   "jobExcerpt": "  Axiom, the leading provider of on‑demand legal talent globally, is seeking a senior legal counsel for an initial three‑month engagement providing parental leave cover. In this role, you will act as ",
+   "jobDescription": "<p> </p><div>\n<div>\n<div>\n<p>Axiom, the leading provider of on‑demand legal talent globally, is seeking a senior legal counsel for an initial three‑month engagement providing parental leave cover. In this role, you will act as a key member of a commercial‑focused legal team, shaping and implementing legal strategies that support business objectives across marketing, contracting and general commercial matters. You proactively assess and manage legal risk, offering clear guidance to stakeholders and collaborating with colleagues to resolve complex issues, ensuring the organisation maintains strong governance, ethical standards and compliance across multiple jurisdictions.</p>\n</div>\n</div>\n</d",
+   "pubDate": "2026-11-16T03:05:30+00:00"
+  },
+  {
+   "id": 149122,
+   "url": "https://jobicy.com/jobs/149122-legal-consultant-gmsla",
+   "jobSlug": "149122-legal-consultant-gmsla",
+   "jobTitle": "Legal Consultant - GMSLA",
+   "companyName": "Axiom",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/08/1c48ca0c-221.jpeg",
+   "jobIndustry": [
+    "Legal & Compliance"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC,  Singapore",
+   "jobLevel": "Senior",
+   "jobExcerpt": "We are currently on the lookout for legal consultants with strong GMSLA experience to join our ranks and support our Fortune 500 financial service client:Key Responsibilities Draft, review, and negoti",
+   "jobDescription": "<p>We are currently on the lookout for legal consultants with strong GMSLA experience to join our ranks and support our Fortune 500 financial service client:</p><p><strong>Key Responsibilities</strong></p><ul>\n<li>Draft, review, and negotiate GMSLAs and related trading / collateral documents.</li>\n<li>Support front office and operations on legal and commercial issues in securities lending.</li>\n<li>Work with risk, compliance, and external counsel to ensure documents meet regulatory and internal standards.</li>\n<li>Help maintain template agreements and playbooks to improve consistency and speed of negotiations.</li>\n</ul><p><strong>Key Requirements</strong></p><ul>\n<li>Strong hands‑on experie",
+   "pubDate": "2026-11-16T03:05:29+00:00"
+  },
+  {
+   "id": 149121,
+   "url": "https://jobicy.com/jobs/149121-legal-consultant-global-investment-management-firm-2",
+   "jobSlug": "149121-legal-consultant-global-investment-management-firm-2",
+   "jobTitle": "Legal Consultant - Global Investment Management Firm",
+   "companyName": "Axiom",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/08/1c48ca0c-221.jpeg",
+   "jobIndustry": [
+    "Legal & Compliance"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobGeo": "APAC,  Hong Kong",
+   "jobLevel": "Senior",
+   "jobExcerpt": "We are currently seeking a Legal Consultant - Investment Management to join our team and provide ongoing support to our Fortune 500 clients in the asset management sector:  Key Requirements Review and",
+   "jobDescription": "<div>\n<div>\n<p>We are currently seeking a Legal Consultant - Investment Management to join our team and provide ongoing support to our Fortune 500 clients in the asset management sector:</p>\n<p> <strong>Key Requirements</strong></p>\n<ul>\n<li>Review and negotiate NDAs, engagement/mandate letters, term sheets and non‑binding offers </li>\n<li>Advise deal and investment teams on legal/commercial terms (scope of services, fees, liability/indemnities, etc.)</li>\n<li>Support transaction execution, including coordination with external counsel and ensuring documentation aligns with internal policies and regulatory requirements.</li>\n<li>Contribute to template and process improvements</li>\n</ul>\n<p><s",
+   "pubDate": "2026-11-16T03:05:27+00:00"
+  }
+ ],
+ "statusCode": 200,
+ "success": true
+}

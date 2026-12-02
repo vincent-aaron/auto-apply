@@ -18,6 +18,11 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/search", tags=["search"])
 
 
+# Columns a discovered job dict may set on the Job model
+_JOB_COLUMNS = {c.name for c in Job.__table__.columns} - {"id", "is_filtered_out", "filter_reason",
+                                                         "created_at", "updated_at", "is_duplicate"}
+
+
 @router.post("/jobs")
 async def search_jobs(
     user_id: str,
@@ -27,15 +32,14 @@ async def search_jobs(
     db: Session = Depends(get_db),
 ):
     """
-    Search for jobs across enabled sources.
+    Search free public job-board APIs (Remotive, Himalayas, Jobicy, Arbeitnow).
 
     Args:
         user_id: User ID
         query: Search query
-        sources: Job sources to search (optional; defaults to .env enabled sources)
-        location: Job location
+        sources: Job sources to search (optional; defaults to the enabled sources)
+        location: Kept for compatibility; eligibility is judged per posting
     """
-    # Check if user exists
     user = db.query(UserProfile).filter(UserProfile.id == user_id).first()
     if not user:
         raise HTTPException(
@@ -53,20 +57,20 @@ async def search_jobs(
         else settings.excluded_categories_list
     )
     allow_remote = user_settings.allow_remote if user_settings else settings.allow_remote
+    available = settings.available_sources
     enabled = settings.enabled_sources
     if user_settings and user_settings.enabled_sources:
         user_enabled = [s.strip() for s in (user_settings.enabled_sources or "").split(",") if s.strip()]
-        enabled = [s for s in user_enabled if s in enabled] or enabled
+        enabled = [s for s in user_enabled if s in available] or enabled
 
-    # Only use sources enabled in settings (and requested)
-    requested = [s for s in (sources or []) if s in enabled] if sources else enabled
+    # Explicitly requested sources may include any supported source; otherwise use enabled ones
+    requested = [s for s in (sources or []) if s in available] if sources else enabled
     if not requested:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No job sources are enabled. Enable a source in Settings or .env (ENABLE_INDEED/ENABLE_JOBSTREET/ENABLE_KALIBRR).",
+            detail="No job sources selected. Choose Remotive, Himalayas, Jobicy or Arbeitnow.",
         )
 
-    # Create search run record
     search_run = SearchRun(
         id=str(uuid.uuid4()),
         user_id=user_id,
@@ -78,14 +82,14 @@ async def search_jobs(
     db.commit()
 
     try:
-        # Search for jobs
-        filters = {"location": location}
-        results = await job_search_service.search(query, requested, filters)
+        results = await job_search_service.search(query, requested, {"location": location})
+        if results.get("all_failed"):
+            raise RuntimeError("; ".join(e["message"] for e in results.get("errors", [])) or "All sources failed")
 
-        # Save jobs, apply deterministic filters, and handle deduplication
         jobs_created = 0
         jobs_duplicates = 0
         jobs_filtered = 0
+        filter_reasons: dict = {}
         all_jobs = results.get("jobs", [])
 
         for job_data in all_jobs:
@@ -95,8 +99,8 @@ async def search_jobs(
                 allow_remote=allow_remote,
                 country=settings.country,
             )
+            columns = {k: v for k, v in job_data.items() if k in _JOB_COLUMNS}
 
-            # Check for existing job by source_hash
             existing_job = db.query(Job).filter(
                 Job.source_hash == job_data["source_hash"]
             ).first()
@@ -104,31 +108,32 @@ async def search_jobs(
             if existing_job:
                 jobs_duplicates += 1
                 existing_job.updated_at = datetime.utcnow()
-                if filtered_out:
-                    existing_job.is_filtered_out = True
-                    existing_job.filter_reason = filter_reason
+                existing_job.is_filtered_out = filtered_out
+                existing_job.filter_reason = filter_reason or None
             else:
-                db_job = Job(
+                db.add(Job(
                     id=str(uuid.uuid4()),
                     is_filtered_out=filtered_out,
                     filter_reason=filter_reason or None,
-                    **job_data,
-                )
-                db.add(db_job)
+                    **columns,
+                ))
                 jobs_created += 1
 
             if filtered_out:
                 jobs_filtered += 1
+                key = filter_reason.split(":")[0]
+                filter_reasons[key] = filter_reasons.get(key, 0) + 1
 
         db.commit()
 
-        # Update search run
         search_run.status = "completed"
         search_run.jobs_found = len(all_jobs)
         search_run.jobs_created = jobs_created
         search_run.jobs_duplicates = jobs_duplicates
         search_run.jobs_filtered = jobs_filtered
         search_run.completed_at = datetime.utcnow()
+        if results.get("errors"):
+            search_run.error_message = "; ".join(e["message"] for e in results["errors"])[:1000]
         db.commit()
 
         return {
@@ -137,7 +142,11 @@ async def search_jobs(
             "jobs_created": jobs_created,
             "jobs_duplicates": jobs_duplicates,
             "jobs_filtered": jobs_filtered,
+            "jobs_kept": len(all_jobs) - jobs_filtered,
+            "filter_reasons": filter_reasons,
             "sources": results.get("sources_searched", requested),
+            "per_source": results.get("per_source", {}),
+            "errors": results.get("errors", []),
             "status": "completed",
         }
 
@@ -148,7 +157,7 @@ async def search_jobs(
         db.commit()
 
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Search failed: {str(e)}",
         )
 
@@ -168,8 +177,11 @@ async def get_search_results(
 
     # Apply filters
     if location:
+        # Jobs the user added by link are always shown, wherever they are
         query = query.filter(
-            (Job.location.contains(location) | (Job.is_remote == True))  # noqa: E712
+            Job.location.contains(location)
+            | (Job.is_remote == True)  # noqa: E712
+            | Job.source.in_(["link", "greenhouse", "lever", "ashby", "workable"])
         )
     if is_remote is not None:
         query = query.filter(Job.is_remote == is_remote)

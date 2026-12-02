@@ -35,18 +35,18 @@ class Settings(BaseSettings):
     allow_remote: bool = True
     allow_fresh_graduate: bool = True
 
-    # Browser Automation
-    headless_browser: bool = True
+    # Browser automation for "Prepare form".
+    # "auto": open a VISIBLE browser when a display is available (Windows/macOS, or Linux
+    #         with DISPLAY/WAYLAND_DISPLAY); disabled in headless servers / Docker.
+    # "off":  never open a browser (the Prepare button is disabled with an explanation).
+    interactive_browser: str = "auto"
     browser_timeout_seconds: int = 30
 
-    # Job Sources
-    enable_linkedin: bool = False
-    enable_indeed: bool = True
-    enable_jobstreet: bool = True
-    enable_kalibrr: bool = True
-    enable_glassdoor: bool = False
-    enable_jora: bool = False
-    enable_foundit: bool = False
+    # Job sources: free public job-board APIs (no scraping). See README "Job sources".
+    enable_remotive: bool = True
+    enable_himalayas: bool = True
+    enable_jobicy: bool = True
+    enable_arbeitnow: bool = False  # mostly Europe-based roles
 
     # Excluded Categories
     excluded_categories: str = "BPO,Call Center,Customer Service,Sales,Marketing,Network Technician"
@@ -59,22 +59,18 @@ class Settings(BaseSettings):
     @property
     def enabled_sources(self) -> list[str]:
         """Return list of enabled job sources."""
-        sources = []
-        if self.enable_linkedin:
-            sources.append("linkedin")
-        if self.enable_indeed:
-            sources.append("indeed")
-        if self.enable_jobstreet:
-            sources.append("jobstreet")
-        if self.enable_kalibrr:
-            sources.append("kalibrr")
-        if self.enable_glassdoor:
-            sources.append("glassdoor")
-        if self.enable_jora:
-            sources.append("jora")
-        if self.enable_foundit:
-            sources.append("foundit")
-        return sources
+        flags = {
+            "remotive": self.enable_remotive,
+            "himalayas": self.enable_himalayas,
+            "jobicy": self.enable_jobicy,
+            "arbeitnow": self.enable_arbeitnow,
+        }
+        return [name for name, on in flags.items() if on]
+
+    @property
+    def available_sources(self) -> list[str]:
+        """Every supported source (enabled or not), in display order."""
+        return ["remotive", "himalayas", "jobicy", "arbeitnow"]
 
     @property
     def openrouter_fallback_models_list(self) -> list[str]:

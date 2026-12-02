@@ -125,12 +125,19 @@ async def prepare_application(
     if not job or not user or not job.source_url:
         raise HTTPException(status_code=400, detail="Missing required information")
 
-    # Prepare candidate info
+    status_info = application_automation_service.status()
+    if not status_info["available"]:
+        return {"status": "unavailable", "message": status_info["reason"]}
+
+    # Candidate info (only what the user entered in their profile)
+    names = (user.name or "").split()
     candidate_info = {
-        "first_name": user.name.split()[0] if user.name else "",
-        "last_name": " ".join(user.name.split()[1:]) if user.name else "",
+        "first_name": names[0] if names else "",
+        "last_name": " ".join(names[1:]) if len(names) > 1 else "",
+        "full_name": user.name or "",
         "email": user.email,
         "phone": user.phone,
+        "location": user.location,
     }
 
     # Attach the latest resume for auto-upload if available
@@ -149,12 +156,23 @@ async def prepare_application(
 
     if result["status"] == "ready_for_review":
         application.status = result["status"]
-
+        filled = ", ".join(result.get("filled") or [])
         event = ApplicationEvent(
             id=str(uuid.uuid4()),
             application_id=application_id,
             event_type="prepared",
-            description="Application form prepared for review (browser automation)"
+            description=(f"{result.get('ats') or 'Application'} form opened in a browser and filled"
+                         f"{': ' + filled if filled else ''}"
+                         f"{' + resume' if result.get('resume_uploaded') else ''}. Waiting for you to submit."),
+        )
+        db.add(event)
+        db.commit()
+    elif result["status"] in ("opened_listing", "opened_form"):
+        event = ApplicationEvent(
+            id=str(uuid.uuid4()),
+            application_id=application_id,
+            event_type="opened_in_browser",
+            description=result.get("message", "Opened in a browser window"),
         )
         db.add(event)
         db.commit()

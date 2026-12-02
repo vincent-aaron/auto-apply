@@ -18,6 +18,8 @@ class ResumeResponse(BaseModel):
     filename: str
     file_type: str
     is_verified: str
+    # Extracted plain text (additive, optional) so the UI can preview the parsed resume
+    raw_text: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     

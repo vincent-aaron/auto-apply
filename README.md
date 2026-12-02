@@ -8,22 +8,56 @@ The system can automatically discover jobs, filter them, score them against the 
 
 ## Current Build Status
 
-Working end-to-end, including a browser-based single-page dashboard:
+What works today (verified 2026-11-18):
 
-- ✅ Profile creation/selection, resume upload (PDF/DOCX) + extraction + verification
-- ✅ Configurable search settings (salary, remote, fresh-grad, excluded categories, sources)
-- ✅ Job discovery through Indeed/JobStreet/Kalibrr connectors with deterministic filtering
-- ✅ Deterministic job matching (title / skills / experience / location / salary / fresh-grad)
-- ✅ Application lifecycle: create → generate answers → prepare → submit → track (incl. events)
-- ✅ AI via **OpenRouter with free models** (`google/gemma-4-31b-it:free` default).
-  Without a key it falls back to truthful offline answers, so the app works 100% free.
-- ⏳ Real (non-mock) job scraping and company career-page discovery are the next phase.
+- **Real job discovery** from free public job-board APIs: **Remotive, Himalayas and Jobicy**
+  (on by default) and **Arbeitnow** (off by default: mostly Europe-based roles). Every listing
+  is credited ("via Himalayas") and links to the original post, where you apply. No scraping.
+  See [Supported Job Sources](#supported-job-sources).
+- **Filters for applicants in the Philippines**: remote roles are kept only when the posting says
+  they're open to the Philippines, APAC or worldwide; senior roles and "3+ years" requirements are
+  filtered; excluded categories (Sales, BPO, ...) match the title/category, not the description.
+  Every filtered job keeps its reason, and each search shows a breakdown.
+- **Track a job by link**: paste any job link. Greenhouse, Lever and Ashby links are filled in from
+  their official public posting APIs; for anything else (company sites, JobStreet, Indeed, Kalibrr)
+  you type the title and company. Those pages are never scraped.
+- **Resume parsing** (PDF/DOCX): real section headings; skills split on commas, semicolons, pipes,
+  bullets and tabs ("Python, JavaScript, SQL" becomes three skills).
+- **Match score** (0-100, deterministic, explained). See [Job Matching](#job-matching).
+- **Application answers** via OpenRouter free models, or truthful offline templates without a key.
+- **Prepare form (human-in-the-loop)**: opens a *visible* browser window on your computer. On
+  Greenhouse, Lever, Ashby and Workable forms it fills your name, email, phone, resume and any answer
+  box that matches a generated answer, then leaves the window open. **It never clicks Submit** (or
+  anything else); you review and submit yourself, then mark it submitted in AutoApply. Other links
+  open the listing; if the listing links to one of those forms, that form is filled, otherwise
+  nothing is filled and the app says so. On a headless server or in Docker the button is disabled
+  with an explanation.
+- **Pipeline** board: scored -> answers -> ready for review -> submitted -> interviewing -> closed.
+- **Tests**: `pytest` runs 78 tests fully offline, using saved responses from each job API and ATS.
 
-**API keys:** only a free OpenRouter key is needed for optional AI features.
-Full free-key instructions live in `API_KEYS.md` (git-ignored). Copy `.env.example` to `.env`
-and add the key there if you want AI answers instead of the local fallback.
+**Run:** `python -m app` -> http://localhost:8000. For Prepare form, install the browser once:
+`python -m playwright install chromium`.
 
-**Run:** `python -m app` → http://localhost:8000
+**API keys:** only a free OpenRouter key is needed for AI answers (optional).
+Full free-key instructions live in `API_KEYS.md` (git-ignored). Copy `.env.example` to `.env`.
+
+### Known limits
+
+- Remotive's free feed is small (about 16 jobs at any time) and delayed 24 hours. AutoApply calls
+  it at most every 6 hours (Remotive asks for max ~4 calls a day).
+- Himalayas listing pages sit behind a Cloudflare bot check. Automated browsers (including the
+  Prepare window) may get a "verify you are human" page; complete it yourself or open the link in
+  your normal browser. AutoApply never tries to bypass it.
+- Prepare fills standard fields only. Custom questions, dropdowns, country pickers, location
+  autocompletes and demographic questions are left for you. Answer boxes are filled only when their
+  label matches one of the four generated questions.
+- Workable forms are detected and filled, but Workable has no public posting API, so jobs added by
+  a Workable link need a typed title and company. Workable filling hasn't been tested on a live form.
+- Foreign salaries are converted with fixed approximate rates (USD 58, EUR 63, GBP 73 PHP), and only
+  for scoring.
+- API responses are cached in memory, so a restart clears the cache.
+- The Muse's public jobs API now returns 404, so it isn't included.
+- Providers can change their terms; re-check them before running this as a public service.
 
 ## Project Goal
 
@@ -142,40 +176,35 @@ The excluded categories must be configurable rather than hard-coded.
 
 ## Supported Job Sources
 
-The application should use a connector architecture.
+AutoApply only uses documented, free, public job-board APIs whose terms allow this use.
+It never scrapes HTML job boards (Indeed, JobStreet, Kalibrr, LinkedIn, Glassdoor and others forbid
+it); jobs from those sites can still be tracked with **Track a job by link**.
 
-Potential connectors include:
+| Source | API | Terms we follow | Rate handling |
+|---|---|---|---|
+| [Remotive](https://remotive.com) | `remotive.com/api/remote-jobs` | Credit Remotive and link to the Remotive URL; jobs are delayed 24h | 1 call, cached 6h (max ~4/day) |
+| [Himalayas](https://himalayas.app) | `himalayas.app/jobs/api/search?country=Philippines` | Visible credit link; every Apply uses the supplied `applicationLink` | Cached 1h per query, 2s between calls |
+| [Jobicy](https://jobicy.com) | `jobicy.com/api/v2/remote-jobs?geo=philippines` | Credit Jobicy with a direct link; apply buttons go to the original job URL | 1 call, cached 1h |
+| [Arbeitnow](https://www.arbeitnow.com) (off by default) | `arbeitnow.com/api/job-board-api` | Free, "please do not abuse", link back | 1 call, cached 1h |
 
-- LinkedIn
-- Indeed
-- JobStreet Philippines
-- Kalibrr
-- Glassdoor
-- Jora
-- Foundit
-- Company career pages
-- Other supported job websites
+Job details for links you paste come from each ATS's own public posting API:
+Greenhouse (`boards-api.greenhouse.io`), Lever (`api.lever.co/v0/postings`) and
+Ashby (`api.ashbyhq.com/posting-api`).
 
-Each source should have its own connector implementation.
-
-Example:
+Code layout:
 
 ```text
-scrapers/
-├── base.py
-├── linkedin.py
-├── indeed.py
-├── jobstreet.py
-├── kalibrr.py
-├── glassdoor.py
-├── jora.py
-├── foundit.py
-└── company_sites.py
+app/job_sources/
+├── base.py        # caching, rate limiting, eligibility, salary + text helpers
+└── providers.py   # Remotive, Himalayas, Jobicy, Arbeitnow (parse() is pure, tested with fixtures)
+app/services/ats.py            # Greenhouse/Lever/Ashby/Workable detection + posting APIs
+app/browser/apply_session.py   # visible-browser Prepare (fills fields, never clicks)
 ```
 
-The system must respect each website's terms, robots rules, authentication requirements, and anti-automation mechanisms.
+Turn sources on or off in `.env` (`ENABLE_REMOTIVE`, `ENABLE_HIMALAYAS`, `ENABLE_JOBICY`,
+`ENABLE_ARBEITNOW`) and per profile in Search preferences.
 
-CAPTCHAs and similar challenges must never be bypassed.
+CAPTCHAs and similar challenges are never bypassed.
 
 ## Resume Processing
 
@@ -262,6 +291,24 @@ Overall:             87%
 
 The dashboard should explain why a job received its score.
 
+### How the score is calculated
+
+Deterministic, no AI, explained in the UI. Weights: title 20, skills 30, experience 15,
+location 15, salary 10, fresh-graduate fit 10.
+
+- **Skills**: known skills are detected with word boundaries and aliases (ReactJS -> React,
+  Postgres -> PostgreSQL; "Java" is not found inside "JavaScript"). Points = 30 x matched /
+  required, counting at most 6 required skills and at least 3. Candidate skills come from the
+  resume's Skills section plus skills mentioned elsewhere in the resume; with no resume there are none.
+- **Experience**: entry/junior/intern titles or levels score full; senior titles score 0; otherwise
+  "N years" requirements decide.
+- **Location**: Philippines / APAC / worldwide remote scores full; regions that may exclude the
+  Philippines score low.
+- **Salary**: compared with your minimum after converting currency.
+
+A realistic junior developer resume scores 80 on a clearly matching junior Python role and 16 on
+an unrelated senior sales role (see `tests/test_resume_and_matching.py`).
+
 ## Application Queue
 
 Jobs can have statuses:
@@ -330,22 +377,22 @@ Re-apply must require explicit user interaction.
 
 ## Application Automation
 
-Playwright should be used to automate browser interaction where technically and legally appropriate.
+"Prepare form" uses Playwright to open a **visible** Chromium window on the user's computer:
 
-The automation should:
+1. Detect the form type from the job link: Greenhouse, Lever, Ashby or Workable. A job-board
+   listing is opened first; if it links to one of those forms (its Apply button), that form is used.
+2. Fill empty standard fields from the profile: first/last or full name, email, phone, location
+   (Lever) and the latest resume file.
+3. Fill answer boxes whose label matches a generated answer ("Why are you interested...").
+4. Re-check after the page settles, re-fill anything the page reset, and report only fields that
+   actually kept their values.
+5. Show a banner in the page saying what was filled and that the user must review and submit.
+6. Leave the window open. **The code never clicks, presses keys or submits**; a test
+   (`tests/test_ats.py`) fails if click/press/submit calls appear in the automation code.
+7. The user reviews, submits on the company's site, then marks the application submitted.
 
-1. Open the job/application page.
-2. Detect application fields.
-3. Map fields to the candidate profile.
-4. Fill known fields.
-5. Upload the selected resume.
-6. Generate answers for supported questions.
-7. Flag uncertain questions.
-8. Stop before submission.
-9. Display the application to the user.
-10. Allow the user to review.
-11. User manually submits.
-12. User marks the application as submitted.
+If no display is available (Linux without `DISPLAY`, Docker) or `INTERACTIVE_BROWSER=off`,
+Prepare is disabled in the UI with an explanation.
 
 The application must never attempt to bypass:
 

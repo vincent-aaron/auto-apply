@@ -19,6 +19,8 @@ class ApplicationResponse(BaseModel):
     compatibility_score: Optional[float]
     status: str
     submitted_at: Optional[datetime]
+    # JSON string of generated Q&A (additive, optional) so the UI can show saved answers
+    generated_answers: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     

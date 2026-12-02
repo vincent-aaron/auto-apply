@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Optional, Dict, Any
 import json
+import re
 
 
 class ResumeService:
@@ -60,48 +61,106 @@ class ResumeService:
             print(f"Error processing DOCX: {e}")
             return None
     
+    # Heading text (normalised) -> section key. Only short lines that look like a
+    # heading count, so a sentence such as "Gained experience with APIs" is content.
+    SECTION_HEADINGS = {
+        "education": ("education", "educational background", "academic background", "academics"),
+        "experience": ("experience", "work experience", "professional experience", "employment",
+                       "employment history", "work history", "internship", "internships",
+                       "internship experience", "relevant experience"),
+        "skills": ("skills", "technical skills", "key skills", "core skills", "skills & tools",
+                   "skills and tools", "tech stack", "technologies", "tools", "tools & technologies",
+                   "tools and technologies", "competencies", "core competencies",
+                   "skills & technologies", "skills and technologies", "programming languages"),
+        "certifications": ("certifications", "certification", "certificates", "licenses",
+                           "licenses & certifications", "licenses and certifications"),
+        "languages": ("languages", "language", "spoken languages"),
+        "projects": ("projects", "personal projects", "academic projects", "selected projects",
+                     "project experience"),
+    }
+    _LABEL_WORDS = {"tools", "languages", "frameworks", "libraries", "databases", "technologies",
+                    "other", "others", "soft skills", "technical skills", "platforms", "cloud"}
+    _BULLET_CHARS = "•·▪●◦‣∙*-–—>"
+
+    @classmethod
+    def _heading_for(cls, line: str):
+        """Return (section, inline_rest) if the line is a section heading, else (None, None)."""
+        text = line.strip().strip(cls._BULLET_CHARS).strip()
+        head, sep, rest = text.partition(":")
+        key = re.sub(r"[^a-z& ]", "", head.lower()).strip()
+        key = re.sub(r"\s+", " ", key)
+        if not key or len(key) > 40:
+            return None, None
+        for section, names in cls.SECTION_HEADINGS.items():
+            if key in names:
+                # "Skills" on its own line, or "Skills: Python, SQL" inline
+                if sep or len(text.split()) <= 4:
+                    return section, rest.strip() if sep else ""
+        return None, None
+
+    @classmethod
+    def split_skill_items(cls, line: str) -> list:
+        """Split a skills line such as "Languages: Python, JavaScript; SQL | Git"."""
+        text = line.strip().lstrip(cls._BULLET_CHARS).strip()
+        # Drop a sub-label like "Programming Languages:" or "Frameworks -"
+        if ":" in text:
+            label, _, rest = text.partition(":")
+            if len(label.split()) <= 4 and rest.strip():
+                text = rest
+        parts = re.split(r"\s*(?:,|;|\||•|·|▪|●|◦|\t|\s{3,}|\s[-–—]\s)\s*", text)
+        items = []
+        for p in parts:
+            p = p.strip().strip(cls._BULLET_CHARS + ".").strip()
+            p = re.sub(r"^(?:and|&)\s+", "", p, flags=re.IGNORECASE)
+            if p and len(p) <= 50 and p.lower() not in cls._LABEL_WORDS:
+                items.append(p)
+        return items
+
     def extract_sections(self, raw_text: str) -> Dict[str, Any]:
         """
-        Extract structured sections from resume text
-        
-        This is a basic implementation. In production, use AI to parse sections.
+        Extract structured sections from resume text (deterministic, no AI).
+
+        * Section headings are short lines like "Skills", "Technical Skills:" or
+          "Skills: Python, SQL" (inline). Longer sentences are treated as content.
+        * Skills are split on commas, semicolons, pipes, bullets and tabs, so
+          "Python, JavaScript, SQL" becomes three skills.
         """
-        sections = {
-            "education": [],
-            "experience": [],
-            "skills": [],
-            "certifications": [],
-            "languages": [],
-            "projects": []
-        }
-        
-        # Simple keyword-based extraction
-        lines = raw_text.split('\n')
-        current_section = None
-        
-        for line in lines:
-            line_lower = line.lower().strip()
-            
-            if 'education' in line_lower:
-                current_section = 'education'
-            elif 'experience' in line_lower or 'work history' in line_lower:
-                current_section = 'experience'
-            elif 'skill' in line_lower:
-                current_section = 'skills'
-            elif 'certification' in line_lower or 'license' in line_lower:
-                current_section = 'certifications'
-            elif 'language' in line_lower:
-                current_section = 'languages'
-            elif 'project' in line_lower:
-                current_section = 'projects'
-            elif current_section and line.strip():
-                sections[current_section].append(line.strip())
-        
-        # Convert lists to JSON strings
-        for key in sections:
-            sections[key] = json.dumps(sections[key])
-        
-        return sections
+        sections = {key: [] for key in self.SECTION_HEADINGS}
+        current = None
+
+        for line in (raw_text or "").splitlines():
+            if not line.strip():
+                continue
+            section, inline = self._heading_for(line)
+            # Inside Skills, "Languages: Python, Java" / "Tools: Git" are sub-labels, not new sections
+            if section in ("languages", "skills") and current == "skills" and inline:
+                self._add_line(sections, "skills", inline)
+                continue
+            if section:
+                current = section
+                if inline:
+                    self._add_line(sections, current, inline)
+                continue
+            if current:
+                self._add_line(sections, current, line)
+
+        # De-duplicate skills case-insensitively, keeping order
+        seen, skills = set(), []
+        for s in sections["skills"]:
+            if s.lower() not in seen:
+                seen.add(s.lower())
+                skills.append(s)
+        sections["skills"] = skills
+
+        return {key: json.dumps(value) for key, value in sections.items()}
+
+    def _add_line(self, sections: Dict[str, list], section: str, line: str) -> None:
+        if section in ("skills", "languages"):
+            sections[section].extend(self.split_skill_items(line))
+        else:
+            cleaned = line.strip().lstrip(self._BULLET_CHARS).strip()
+            if cleaned:
+                sections[section].append(cleaned)
 
 
 resume_service = ResumeService()

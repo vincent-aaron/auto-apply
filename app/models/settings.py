@@ -34,7 +34,7 @@ class Settings(Base):
     excluded_job_categories = Column(String, default="BPO,Call Center,Customer Service,Sales,Marketing,Network Technician")
     
     # Job sources to enable (comma-separated)
-    enabled_sources = Column(String, default="indeed,jobstreet,kalibrr")
+    enabled_sources = Column(String, default="remotive,himalayas,jobicy")
     
     # Timestamps
     created_at = Column(DateTime, default=datetime.utcnow)

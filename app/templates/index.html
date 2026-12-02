@@ -3,210 +3,456 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>JOBHUNT AI - Job Application Automation Assistant</title>
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="AutoApply: discover jobs, score matches, prepare applications and track your pipeline.">
+    <title>Overview · AutoApply</title>
+    <script>
+        /* Apply the saved theme before first paint (avoids a light/dark flash). */
+        (function () {
+            try {
+                var t = localStorage.getItem("aa-theme");
+                if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+            } catch (e) { /* storage blocked: follow the OS setting */ }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container nav-inner">
-            <div class="brand">
-                <span class="brand-logo">🤖</span>
-                <div>
-                    <h1>JOBHUNT AI</h1>
-                    <p class="tagline">Job Application Automation Assistant</p>
-                </div>
-            </div>
-            <ul class="nav-tabs" id="navTabs">
-                <li><button class="tab-btn active" data-tab="dashboard">Dashboard</button></li>
-                <li><button class="tab-btn" data-tab="profile">Profile</button></li>
-                <li><button class="tab-btn" data-tab="resume">Resume</button></li>
-                <li><button class="tab-btn" data-tab="settings">Settings</button></li>
-                <li><button class="tab-btn" data-tab="jobs">Jobs</button></li>
-                <li><button class="tab-btn" data-tab="applications">Applications</button></li>
-            </ul>
-        </div>
-    </nav>
+    <a class="skip-link" href="#main">Skip to content</a>
 
-    <div class="container">
-        <!-- Global notices -->
-        <div id="noticeBox"></div>
-        <div id="aiBanner" class="notice warning hidden"></div>
+    <!-- Icon sprite (Lucide-style strokes, ISC licence) -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+        <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+        <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/></symbol>
+        <symbol id="i-kanban" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v9"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+        <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+        <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+        <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+        <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M16 13H8M16 17H8M10 9H8"/></symbol>
+        <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+        <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 3.5 11.9 9l5.6 1.9-5.6 1.9L10 18.4l-1.9-5.6L2.5 10.9 8.1 9Z"/><path d="M19 3v4M17 5h4M18 16v4M16 18h4"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+        <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+        <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4l14 8-14 8Z"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11Z"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+        <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+        <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol>
+        <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+        <symbol id="i-logo" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+    </svg>
 
-        <!-- Dashboard -->
-        <section id="tab-dashboard" class="tab-panel active">
-            <div class="hero">
-                <h2>Track your entire job-search pipeline</h2>
-                <p>Discover jobs → match to your profile → prepare applications → submit &amp; track — all from one dashboard.</p>
-            </div>
-            <div class="stats-grid" id="statsGrid"></div>
-            <div class="grid-2">
-                <div class="card">
-                    <h3>🕒 Recent Searches</h3>
-                    <div id="recentSearches"><p class="muted">No searches yet.</p></div>
-                </div>
-                <div class="card">
-                    <h3>📌 Recent Jobs</h3>
-                    <div id="recentJobs"><p class="muted">No jobs yet. Run a search in the Jobs tab.</p></div>
-                </div>
-            </div>
-            <div class="card">
-                <h3>🚀 Quick Start</h3>
-                <ol class="steps">
-                    <li><button class="btn link-btn" data-goto="profile">1. Create your profile</button></li>
-                    <li><button class="btn link-btn" data-goto="resume">2. Upload &amp; verify your resume</button></li>
-                    <li><button class="btn link-btn" data-goto="settings">3. Configure your job filters</button></li>
-                    <li><button class="btn link-btn" data-goto="jobs">4. Search &amp; score jobs</button></li>
-                    <li><button class="btn link-btn" data-goto="applications">5. Review applications &amp; track status</button></li>
-                </ol>
-            </div>
-        </section>
+    <div class="app">
+        <!-- Sidebar (desktop / tablet) -->
+        <aside class="sidebar" aria-label="Primary">
+            <a class="brand" href="#overview" aria-label="AutoApply home">
+                <span class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></span>
+                <span class="brand-text">
+                    <span class="brand-name">AutoApply</span>
+                    <span class="brand-sub">Job search assistant</span>
+                </span>
+            </a>
 
-        <!-- Profile -->
-        <section id="tab-profile" class="tab-panel">
-            <div class="grid-2">
-                <div class="card">
-                    <h3>Select existing profile</h3>
-                    <div class="form-group">
-                        <label for="userSelect">Candidate</label>
-                        <select id="userSelect"><option value="">-- no profiles yet --</option></select>
+            <nav class="nav" id="navTabs" aria-label="Sections">
+                <a class="nav-item" href="#overview" data-nav="overview"><svg class="icon"><use href="#i-overview"/></svg><span>Overview</span></a>
+                <a class="nav-item" href="#profile" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span>Profile</span></a>
+                <a class="nav-item" href="#search" data-nav="search"><svg class="icon"><use href="#i-sliders"/></svg><span>Search</span></a>
+                <a class="nav-item" href="#jobs" data-nav="jobs"><svg class="icon"><use href="#i-briefcase"/></svg><span>Jobs</span><span class="nav-count" id="navJobCount" hidden></span></a>
+                <a class="nav-item" href="#pipeline" data-nav="pipeline"><svg class="icon"><use href="#i-kanban"/></svg><span>Pipeline</span><span class="nav-count" id="navAppCount" hidden></span></a>
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="ai-pill" id="aiPill" title="AI status">
+                    <span class="dot" aria-hidden="true"></span>
+                    <span id="aiFooterBadge">Checking AI…</span>
+                </div>
+                <a class="profile-chip" href="#profile" id="profileChip">
+                    <span class="avatar" id="profileChipAvatar" aria-hidden="true">?</span>
+                    <span class="profile-chip-text">
+                        <span class="profile-chip-name" id="profileChipName">No profile</span>
+                        <span class="profile-chip-sub" id="profileChipSub">Create one to start</span>
+                    </span>
+                </a>
+                <button class="btn ghost icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Theme: system">
+                    <svg class="icon"><use href="#i-monitor"/></svg>
+                </button>
+            </div>
+        </aside>
+
+        <div class="main-col">
+            <!-- Top bar (phones) -->
+            <header class="topbar">
+                <a class="brand" href="#overview" aria-label="AutoApply home">
+                    <span class="brand-mark"><svg class="icon"><use href="#i-logo"/></svg></span>
+                    <span class="brand-name">AutoApply</span>
+                </a>
+                <div class="topbar-actions">
+                    <button class="btn ghost icon-btn theme-toggle" type="button" data-theme-toggle aria-label="Theme: system">
+                        <svg class="icon"><use href="#i-monitor"/></svg>
+                    </button>
+                    <a class="avatar avatar-link" href="#profile" id="topbarAvatar" aria-label="Profile">?</a>
+                </div>
+            </header>
+
+            <main id="main" tabindex="-1">
+                <div id="aiBanner" class="callout warning" hidden></div>
+
+                <!-- ============ Overview ============ -->
+                <section class="view" id="view-overview" data-view="overview" aria-labelledby="h-overview">
+                    <header class="page-head">
+                        <div>
+                            <h1 class="page-title" id="h-overview" tabindex="-1">Overview</h1>
+                            <p class="page-sub">Your job search at a glance: discovery, matching and where every application stands.</p>
+                        </div>
+                        <div class="page-actions">
+                            <a class="btn primary" href="#jobs"><svg class="icon"><use href="#i-search"/></svg>Find jobs</a>
+                        </div>
+                    </header>
+
+                    <div class="kpi-grid" id="statsGrid" aria-live="polite">
+                        <div class="kpi skeleton-block"></div><div class="kpi skeleton-block"></div>
+                        <div class="kpi skeleton-block"></div><div class="kpi skeleton-block"></div>
                     </div>
-                    <button class="btn secondary" id="btnUseUser" type="button">Use this profile</button>
-                </div>
-                <div class="card">
-                    <h3>Create new profile</h3>
-                    <form id="profileForm">
-                        <div class="form-group">
-                            <label for="pName">Full name *</label>
-                            <input id="pName" required placeholder="Juan Dela Cruz">
+
+                    <div class="grid grid-overview">
+                        <div class="card">
+                            <div class="card-head">
+                                <h2 class="card-title">Application funnel</h2>
+                                <a class="link-sm" href="#pipeline">Open pipeline<svg class="icon"><use href="#i-chevron"/></svg></a>
+                            </div>
+                            <div class="card-body" id="funnel"><div class="skeleton-lines"><span></span><span></span><span></span></div></div>
                         </div>
-                        <div class="form-group">
-                            <label for="pEmail">Email *</label>
-                            <input id="pEmail" type="email" required placeholder="you@email.com">
+                        <div class="card">
+                            <div class="card-head">
+                                <h2 class="card-title">Getting started</h2>
+                                <span class="muted text-sm" id="checklistProgress"></span>
+                            </div>
+                            <div class="card-body flush" id="checklist"><div class="skeleton-lines pad"><span></span><span></span><span></span></div></div>
                         </div>
-                        <div class="form-group">
-                            <label for="pPhone">Phone</label>
-                            <input id="pPhone" placeholder="+63 9xx xxx xxxx">
+                    </div>
+
+                    <div class="grid grid-2">
+                        <div class="card">
+                            <div class="card-head"><h2 class="card-title">Recent searches</h2></div>
+                            <div class="card-body flush" id="recentSearches"></div>
                         </div>
-                        <div class="form-group">
-                            <label for="pLocation">Location</label>
-                            <input id="pLocation" placeholder="Makati, Philippines">
+                        <div class="card">
+                            <div class="card-head">
+                                <h2 class="card-title">Recently discovered</h2>
+                                <a class="link-sm" href="#jobs">All jobs<svg class="icon"><use href="#i-chevron"/></svg></a>
+                            </div>
+                            <div class="card-body flush" id="recentJobs"></div>
                         </div>
-                        <label class="checkbox-label">
-                            <input id="pFresh" type="checkbox" checked> I am a fresh graduate
-                        </label>
-                        <button class="btn success" type="submit">Create profile</button>
+                    </div>
+                </section>
+
+                <!-- ============ Profile ============ -->
+                <section class="view" id="view-profile" data-view="profile" aria-labelledby="h-profile" hidden>
+                    <header class="page-head">
+                        <div>
+                            <h1 class="page-title" id="h-profile" tabindex="-1">Profile</h1>
+                            <p class="page-sub">Who you are applying as, and the resume that powers matching and answers.</p>
+                        </div>
+                    </header>
+
+                    <div class="card" id="profileDetails">
+                        <div class="card-body"><div class="skeleton-lines"><span></span><span></span></div></div>
+                    </div>
+
+                    <div class="grid grid-profile">
+                        <div class="card" id="resumeCard">
+                            <div class="card-head">
+                                <div>
+                                    <h2 class="card-title">Resume</h2>
+                                    <p class="card-sub">PDF or DOCX. Upload, run <strong>Extract</strong>, then verify the details.</p>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <form id="resumeForm" class="stack">
+                                    <label class="dropzone" id="dropzone" for="resumeFile">
+                                        <input id="resumeFile" type="file" accept=".pdf,.docx" required>
+                                        <span class="dropzone-icon"><svg class="icon"><use href="#i-upload"/></svg></span>
+                                        <span class="dropzone-text">
+                                            <strong id="dropzoneLabel">Choose a file or drag it here</strong>
+                                            <span class="muted">PDF or DOCX</span>
+                                        </span>
+                                    </label>
+                                    <div class="form-actions">
+                                        <button class="btn primary" type="submit"><svg class="icon"><use href="#i-upload"/></svg>Upload resume</button>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="card-body flush border-top" id="resumeList"></div>
+                        </div>
+
+                        <div class="stack-lg">
+                            <div class="card">
+                                <div class="card-head"><h2 class="card-title">Switch profile</h2></div>
+                                <div class="card-body">
+                                    <div class="field">
+                                        <label for="userSelect">Candidate</label>
+                                        <div class="input-row">
+                                            <select id="userSelect"><option value="">No profiles yet</option></select>
+                                            <button class="btn secondary" id="btnUseUser" type="button">Use</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card">
+                                <div class="card-head"><h2 class="card-title">New profile</h2></div>
+                                <div class="card-body">
+                                    <form id="profileForm" class="stack">
+                                        <div class="field">
+                                            <label for="pName">Full name <span class="req" aria-hidden="true">*</span></label>
+                                            <input id="pName" required autocomplete="name" placeholder="Juan Dela Cruz">
+                                        </div>
+                                        <div class="field">
+                                            <label for="pEmail">Email <span class="req" aria-hidden="true">*</span></label>
+                                            <input id="pEmail" type="email" required autocomplete="email" placeholder="you@email.com">
+                                        </div>
+                                        <div class="field-row">
+                                            <div class="field">
+                                                <label for="pPhone">Phone</label>
+                                                <input id="pPhone" type="tel" autocomplete="tel" placeholder="+63 9xx xxx xxxx">
+                                            </div>
+                                            <div class="field">
+                                                <label for="pLocation">Location</label>
+                                                <input id="pLocation" autocomplete="address-level2" placeholder="Makati, Philippines">
+                                            </div>
+                                        </div>
+                                        <label class="switch">
+                                            <input id="pFresh" type="checkbox" checked>
+                                            <span class="switch-track" aria-hidden="true"></span>
+                                            <span>I am a fresh graduate</span>
+                                        </label>
+                                        <div class="form-actions">
+                                            <button class="btn primary" type="submit"><svg class="icon"><use href="#i-plus"/></svg>Create profile</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card" id="resumeDetail" hidden></div>
+                </section>
+
+                <!-- ============ Search preferences ============ -->
+                <section class="view" id="view-search" data-view="search" aria-labelledby="h-search" hidden>
+                    <header class="page-head">
+                        <div>
+                            <h1 class="page-title" id="h-search" tabindex="-1">Search preferences</h1>
+                            <p class="page-sub">These rules drive discovery, filtering and match scoring for the active profile.</p>
+                        </div>
+                    </header>
+
+                    <form id="settingsForm" class="card settings">
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sCountry">Target countries</label>
+                                <p>Where you want to work. Remote roles are handled separately below.</p>
+                            </div>
+                            <div class="setting-control"><input id="sCountry" value="Philippines"></div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sMinSalary">Minimum salary</label>
+                                <p>Monthly, in PHP. Listings below this are scored lower.</p>
+                            </div>
+                            <div class="setting-control">
+                                <div class="input-affix"><span class="affix" aria-hidden="true">₱</span><input id="sMinSalary" type="number" min="0" step="1000" value="25000" inputmode="numeric"><span class="affix" aria-hidden="true">/ mo</span></div>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sDailyTarget">Daily application target</label>
+                                <p>Recommended applications per day. Nothing is ever submitted automatically.</p>
+                            </div>
+                            <div class="setting-control"><input id="sDailyTarget" type="number" min="1" value="50" inputmode="numeric"></div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <span class="label" id="sSourcesLabel">Job sources</span>
+                                <p>Free public job-board APIs to search. Each listing links back to the original post.</p>
+                            </div>
+                            <div class="setting-control">
+                                <div class="chip-group" id="sSourcesChips" role="group" aria-labelledby="sSourcesLabel"></div>
+                                <input id="sSources" type="hidden" value="remotive,himalayas,jobicy">
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <span class="label">Eligibility</span>
+                                <p>Remote roles are kept only when the posting says they're open to the Philippines, APAC or worldwide.</p>
+                            </div>
+                            <div class="setting-control stack-sm">
+                                <label class="switch"><input id="sRemote" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span><span>Allow remote jobs</span></label>
+                                <label class="switch"><input id="sFresh" type="checkbox" checked><span class="switch-track" aria-hidden="true"></span><span>Allow fresh-graduate roles</span></label>
+                            </div>
+                        </div>
+                        <div class="setting">
+                            <div class="setting-label">
+                                <label for="sExcludedInput">Excluded categories</label>
+                                <p>Listings whose title or category matches are filtered out. Press Enter or comma to add.</p>
+                            </div>
+                            <div class="setting-control">
+                                <div class="tag-input" id="sExcludedTags">
+                                    <input id="sExcludedInput" placeholder="Add category…" autocomplete="off">
+                                </div>
+                                <input id="sExcluded" type="hidden" value="BPO,Call Center,Customer Service,Sales,Marketing,Network Technician">
+                            </div>
+                        </div>
+                        <div class="settings-foot">
+                            <span class="muted text-sm" id="settingsState">Changes apply to the active profile.</span>
+                            <button class="btn primary" type="submit"><svg class="icon"><use href="#i-check"/></svg>Save preferences</button>
+                        </div>
                     </form>
-                </div>
-            </div>
-            <div class="card hidden" id="profileDetails"></div>
-        </section>
-<!-- Resume -->
-        <section id="tab-resume" class="tab-panel">
-            <div class="card">
-                <h3>Upload resume</h3>
-                <p class="muted">Supported formats: PDF or DOCX. After upload, run <strong>Extract</strong> to pull your information, then verify it.</p>
-                <form id="resumeForm">
-                    <div class="form-group">
-                        <label for="resumeFile">Resume file *</label>
-                        <input id="resumeFile" type="file" accept=".pdf,.docx" required>
-                    </div>
-                    <button class="btn" type="submit">Upload</button>
-                </form>
-                <div id="resumeList"></div>
-            </div>
-            <div class="card hidden" id="resumeDetail"></div>
-        </section>
+                </section>
 
-        <!-- Settings -->
-        <section id="tab-settings" class="tab-panel">
-            <div class="card">
-                <h3>Search &amp; application settings</h3>
-                <p class="muted">These settings drive filtering and matching. Save after editing.</p>
-                <form id="settingsForm">
-                    <div class="grid-2">
-                        <div class="form-group">
-                            <label for="sCountry">Target countries</label>
-                            <input id="sCountry" value="Philippines">
+                <!-- ============ Jobs ============ -->
+                <section class="view" id="view-jobs" data-view="jobs" aria-labelledby="h-jobs" hidden>
+                    <header class="page-head">
+                        <div>
+                            <h1 class="page-title" id="h-jobs" tabindex="-1">Jobs</h1>
+                            <p class="page-sub">Real remote jobs open to applicants in the Philippines, from free public job boards. Your search preferences filter them automatically.</p>
                         </div>
-                        <div class="form-group">
-                            <label for="sMinSalary">Minimum salary (PHP / month)</label>
-                            <input id="sMinSalary" type="number" min="0" value="25000">
-                        </div>
-                        <div class="form-group">
-                            <label for="sDailyTarget">Daily application target</label>
-                            <input id="sDailyTarget" type="number" min="1" value="50">
-                        </div>
-                        <div class="form-group">
-                            <label for="sSources">Enabled job sources (comma separated)</label>
-                            <input id="sSources" value="indeed,jobstreet,kalibrr">
-                        </div>
-                    </div>
-                    <label class="checkbox-label"><input id="sRemote" type="checkbox" checked> Allow remote jobs</label>
-                    <label class="checkbox-label"><input id="sFresh" type="checkbox" checked> Allow fresh graduates</label>
-                    <div class="form-group">
-                        <label for="sExcluded">Excluded categories (comma separated)</label>
-                        <input id="sExcluded" value="BPO,Call Center,Customer Service,Sales,Marketing,Network Technician">
-                    </div>
-                    <button class="btn success" type="submit">Save settings</button>
-                </form>
-            </div>
-        </section>
+                    </header>
 
-        <!-- Jobs -->
-        <section id="tab-jobs" class="tab-panel">
-            <div class="card">
-                <h3>Search jobs</h3>
-                <p class="muted">Runs an automated discovery against enabled job sources (filters applied automatically).</p>
-                <form id="searchForm" class="inline-form">
-                    <div class="form-group inline">
-                        <input id="searchQuery" placeholder="e.g. Junior Python Developer" value="Software Developer" required>
-                    </div>
-                    <div class="form-group inline">
-                        <select id="searchSources" multiple size="3"></select>
-                    </div>
-                    <button class="btn" type="submit">🔍 Search Jobs</button>
-                </form>
-                <p class="muted">Tip: Ctrl/Cmd+Click to select multiple sources.</p>
-                <div id="searchStatus"></div>
-                <div id="searchResultsStats"></div>
-            </div>
-            <div class="card">
-                <h3>Job listings <span class="badge info" id="jobCount">0</span></h3>
-                <div class="table-wrap">
-                    <table id="jobsTable">
-                        <thead><tr>
-                            <th>Title</th><th>Company</th><th>Location</th><th>Salary</th><th>Source</th><th>Actions</th>
-                        </tr></thead>
-                        <tbody id="jobsBody"></tbody>
-                    </table>
-                </div>
-            </div>
-<!-- Applications -->
-        <section id="tab-applications" class="tab-panel">
-            <div class="card">
-                <h3>Application lifecycle <span class="badge info" id="appCount">0</span></h3>
-                <p class="muted">Score a job to create an application, generate answers, prepare (browser automation), then mark submitted after you manually submit.</p>
-                <div class="table-wrap">
-                    <table id="appsTable">
-                        <thead><tr>
-                            <th>Job</th><th>Score</th><th>Status</th><th>Actions</th>
-                        </tr></thead>
-                        <tbody id="appsBody"></tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="card hidden" id="answersCard">
-                <h3>Generated answers</h3>
-                <div id="answersContent"></div>
-            </div>
-        </section>
+                    <form id="searchForm" class="card search-card">
+                        <div class="search-row">
+                            <div class="input-icon grow">
+                                <svg class="icon"><use href="#i-search"/></svg>
+                                <label class="sr-only" for="searchQuery">Role or keywords</label>
+                                <input id="searchQuery" placeholder="e.g. Junior Python Developer" value="Software Developer" required>
+                            </div>
+                            <button class="btn primary" type="submit" id="searchBtn"><svg class="icon"><use href="#i-sparkles"/></svg>Run search</button>
+                        </div>
+                        <div class="search-sources">
+                            <span class="label-inline" id="searchSourcesLabel">Sources</span>
+                            <div class="chip-group" id="searchSources" role="group" aria-labelledby="searchSourcesLabel"></div>
+                        </div>
+                        <div id="searchStatus" aria-live="polite"></div>
+                        <p class="credits" id="sourceCredits"></p>
+                    </form>
 
-        <footer>
-            <p>JOBHUNT AI · FastAPI + SQLite + Playwright + Free OpenRouter AI · <span id="aiFooterBadge"></span></p>
-        </footer>
+                    <details class="card add-link" id="addLinkCard">
+                        <summary class="card-head">
+                            <span>
+                                <span class="card-title"><svg class="icon"><use href="#i-plus"/></svg>Track a job by link</span>
+                                <span class="card-sub">Found a job elsewhere? Paste its link. Greenhouse, Lever and Ashby links fill in automatically; for other sites (company pages, JobStreet, Indeed, Kalibrr) type the title and company. Pages are never scraped.</span>
+                            </span>
+                            <svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+                        </summary>
+                        <form id="addLinkForm" class="card-body stack">
+                            <div class="field">
+                                <label for="linkUrl">Job link <span class="req" aria-hidden="true">*</span></label>
+                                <input id="linkUrl" type="url" required placeholder="https://job-boards.greenhouse.io/company/jobs/123" autocomplete="off">
+                            </div>
+                            <div class="field-row">
+                                <div class="field">
+                                    <label for="linkTitle">Job title</label>
+                                    <input id="linkTitle" placeholder="Auto-filled for Greenhouse, Lever, Ashby">
+                                </div>
+                                <div class="field">
+                                    <label for="linkCompany">Company</label>
+                                    <input id="linkCompany" placeholder="Auto-filled for Greenhouse, Lever, Ashby">
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="linkLocation">Location</label>
+                                <input id="linkLocation" placeholder="e.g. Makati, Philippines or Remote">
+                            </div>
+                            <div class="form-actions">
+                                <button class="btn primary" type="submit" id="addLinkBtn"><svg class="icon"><use href="#i-plus"/></svg>Add job</button>
+                            </div>
+                        </form>
+                    </details>
+
+                    <div class="card">
+                        <div class="card-head wrap">
+                            <h2 class="card-title">Listings <span class="count" id="jobCount">0</span></h2>
+                            <div class="toolbar">
+                                <div class="input-icon sm">
+                                    <svg class="icon"><use href="#i-search"/></svg>
+                                    <label class="sr-only" for="jobFilter">Filter listings</label>
+                                    <input id="jobFilter" placeholder="Filter listings…" autocomplete="off">
+                                </div>
+                                <label class="chip-toggle"><input type="checkbox" id="remoteOnly"><span>Remote only</span></label>
+                            </div>
+                        </div>
+                        <div class="job-head" aria-hidden="true">
+                            <span>Role</span><span>Salary</span><span>Source</span><span>Match</span><span></span>
+                        </div>
+                        <div class="job-list" id="jobsBody" role="list"></div>
+                    </div>
+                </section>
+
+                <!-- ============ Pipeline ============ -->
+                <section class="view" id="view-pipeline" data-view="pipeline" aria-labelledby="h-pipeline" hidden>
+                    <header class="page-head">
+                        <div>
+                            <h1 class="page-title" id="h-pipeline" tabindex="-1">Pipeline <span class="count lg" id="appCount">0</span></h1>
+                            <p class="page-sub">Score a job to add it here. Generate answers, open the application in a browser with your details filled in, submit it yourself, then mark it submitted.</p>
+                        </div>
+                        <div class="page-actions">
+                            <a class="btn secondary" href="#jobs"><svg class="icon"><use href="#i-plus"/></svg>Add from jobs</a>
+                        </div>
+                    </header>
+                    <ol class="flow" aria-label="Application steps">
+                        <li><span>1</span>Score</li><li><span>2</span>Generate answers</li><li><span>3</span>Open &amp; fill form</li><li><span>4</span>Review &amp; submit yourself</li><li><span>5</span>Track</li>
+                    </ol>
+                    <div class="board" id="appsBody"></div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Bottom tab bar (phones) -->
+        <nav class="tabbar" aria-label="Sections">
+            <a href="#overview" data-nav="overview"><svg class="icon"><use href="#i-overview"/></svg><span>Overview</span></a>
+            <a href="#profile" data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span>Profile</span></a>
+            <a href="#search" data-nav="search"><svg class="icon"><use href="#i-sliders"/></svg><span>Search</span></a>
+            <a href="#jobs" data-nav="jobs"><svg class="icon"><use href="#i-briefcase"/></svg><span>Jobs</span></a>
+            <a href="#pipeline" data-nav="pipeline"><svg class="icon"><use href="#i-kanban"/></svg><span>Pipeline</span></a>
+        </nav>
     </div>
+
+    <!-- Application detail sheet -->
+    <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+    <aside class="sheet" id="appSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+        <header class="sheet-head">
+            <div class="sheet-head-text">
+                <p class="overline" id="sheetCompany"></p>
+                <h2 id="sheetTitle">Application</h2>
+            </div>
+            <button class="btn ghost icon-btn" type="button" id="sheetClose" aria-label="Close details"><svg class="icon"><use href="#i-x"/></svg></button>
+        </header>
+        <div class="sheet-body" id="answersCard">
+            <div id="answersContent"></div>
+        </div>
+    </aside>
+
+    <div class="toast-region" id="noticeBox" aria-live="polite" aria-relevant="additions"></div>
 
     <script src="/static/script.js"></script>
 </body>
 </html>
-        </section>

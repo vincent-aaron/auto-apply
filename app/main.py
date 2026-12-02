@@ -9,6 +9,8 @@ import logging
 from app.database.database import init_db
 from app.config import settings
 from app.services.ai_service import ai_service
+from app.job_sources import source_infos
+from app.browser.apply_session import apply_session, interactive_browser_status
 from app.routes import (
     dashboard, users, jobs, applications, settings as settings_routes,
     resumes, search, matching, application_automation
@@ -76,7 +78,20 @@ async def get_config():
         "allow_remote": settings.allow_remote,
         "allow_fresh_graduate": settings.allow_fresh_graduate,
         "ai": ai_service.status(),
+        # Free public job-board APIs: name, homepage (for credit links), enabled flag
+        "sources": [
+            {**info, "enabled": info["id"] in settings.enabled_sources}
+            for info in source_infos()
+        ],
+        # Whether "Prepare form" can open a visible browser on this machine
+        "prepare": interactive_browser_status(),
     }
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    """Close the review browser (if one was opened) when the server stops."""
+    await apply_session.shutdown()
 
 
 @app.exception_handler(Exception)

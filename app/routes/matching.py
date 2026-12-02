@@ -15,33 +15,43 @@ import uuid
 
 router = APIRouter(prefix="/api/matching", tags=["matching"])
 
-# Fallback skills used when the user has no parsed resume yet
-DEFAULT_CANDIDATE_SKILLS = ["Python", "JavaScript", "SQL", "Git", "REST API"]
-
-
 def _candidate_skills_for(user, db) -> list[str]:
-    """Derive candidate skills from the latest verified/parsed resume if available."""
+    """Skills from the latest resume: the parsed Skills section plus known skills
+    mentioned anywhere else in it (e.g. "built REST APIs with FastAPI" under
+    Experience).
+
+    No resume -> no skills. Scores never assume skills the resume doesn't mention.
+    """
+    from app.services.job_matching_service import canonical_skills
+
     resume = (
         db.query(Resume)
         .filter(Resume.user_id == user.id)
         .order_by(Resume.updated_at.desc())
         .first()
     )
-    if resume and resume.skills:
+    if not resume:
+        return []
+    skills: list[str] = []
+    if resume.skills:
         try:
-            skills = json.loads(resume.skills) or []
-            if isinstance(skills, list):
-                # Filter into keyword-ish strings, drop resume section names
-                cleaned = [str(s).strip() for s in skills if s]
-                return cleaned or DEFAULT_CANDIDATE_SKILLS
+            parsed = json.loads(resume.skills) or []
+            if isinstance(parsed, list):
+                skills = [str(s).strip() for s in parsed if s and str(s).strip()]
         except (json.JSONDecodeError, TypeError):
-            pass
-    return DEFAULT_CANDIDATE_SKILLS
+            skills = []
+    if resume.raw_text:
+        listed = {s.lower() for s in skills}
+        skills += [s for s in canonical_skills(resume.raw_text) if s.lower() not in listed]
+    return skills
 
 
 def _candidate_profile(user: UserProfile, db: Session) -> dict:
-    """Build a candidate profile dict from the user + their latest resume."""
+    """Build a candidate profile dict from the user, their settings and latest resume."""
+    from app.models.settings import Settings as UserSettings
+
     skills = _candidate_skills_for(user, db)
+    user_settings = db.query(UserSettings).filter(UserSettings.user_id == user.id).first()
     profile = {
         "name": user.name or "",
         "email": user.email or "",
@@ -49,7 +59,8 @@ def _candidate_profile(user: UserProfile, db: Session) -> dict:
         "location": user.location or "",
         "is_fresh_graduate": user.is_fresh_graduate,
         "years_experience": 0 if user.is_fresh_graduate else 1,
-        "minimum_salary": 25000,
+        "minimum_salary": (user_settings.minimum_salary if user_settings and user_settings.minimum_salary
+                           else 25000),
         "skills": skills,
     }
     return profile
@@ -84,6 +95,8 @@ async def score_job(
         "location": job.location,
         "is_remote": job.is_remote,
         "salary_min": job.salary_min,
+        "salary_max": job.salary_max,
+        "salary_currency": job.salary_currency or "PHP",
         "experience_level": job.experience_level or ""
     }
 
@@ -163,20 +176,19 @@ async def batch_score_jobs(
     for job in jobs:
         try:
             # Score each job
-            candidate_profile = {
-                "is_fresh_graduate": user.is_fresh_graduate,
-                "years_experience": 0,
-                "minimum_salary": 25000
-            }
-            candidate_skills = ["Python", "JavaScript", "SQL"]
-            
+            candidate_profile = _candidate_profile(user, db)
+            candidate_skills = candidate_profile["skills"]
+
             job_data = {
                 "title": job.title,
                 "company": job.company,
                 "description": job.description,
                 "requirements": job.requirements or "",
+                "location": job.location,
                 "is_remote": job.is_remote,
                 "salary_min": job.salary_min,
+                "salary_max": job.salary_max,
+                "salary_currency": job.salary_currency or "PHP",
                 "experience_level": job.experience_level or ""
             }
             

@@ -6,6 +6,9 @@ from app.database.database import get_db
 from app.models.job import Job
 from app.schemas.job import JobCreate, JobResponse, JobListResponse
 import uuid
+from typing import Optional
+
+from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -116,3 +119,75 @@ async def update_job_status(
     db.commit()
     db.refresh(job)
     return job
+
+
+class JobFromLink(BaseModel):
+    """Track a job by pasting its link (any site). Nothing is scraped."""
+    url: str
+    title: Optional[str] = None
+    company: Optional[str] = None
+    location: Optional[str] = None
+    description: Optional[str] = None
+
+
+@router.post("/from-link", status_code=status.HTTP_201_CREATED)
+async def create_job_from_link(payload: JobFromLink, db: Session = Depends(get_db)):
+    """Add a job from a link.
+
+    Greenhouse, Lever and Ashby links are filled in from the ATS's official public
+    posting API. Any other link (company site, Indeed, JobStreet, Kalibrr, ...) is
+    stored as-is with the title/company you type; those pages are never scraped.
+    """
+    import hashlib
+    from urllib.parse import urlparse
+
+    from app.services.ats import detect_ats, fetch_posting
+
+    url = (payload.url or "").strip()
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise HTTPException(status_code=422, detail="Enter a full job link starting with https://")
+
+    info = detect_ats(url)
+    details = await fetch_posting(info) if info else None
+    details = details or {}
+
+    title = (payload.title or details.get("title") or "").strip()
+    company = (payload.company or details.get("company") or "").strip()
+    if not title or not company:
+        raise HTTPException(
+            status_code=422,
+            detail=("Couldn't read this link automatically (only Greenhouse, Lever and Ashby links are). "
+                    "Type the job title and company, then add it again."),
+        )
+    location = (payload.location or details.get("location") or "").strip() or None
+    is_remote = bool(details.get("is_remote")) or "remote" in (location or "").lower()
+    source = info.ats if info else "link"
+    source_hash = hashlib.md5(f"link:{url.split('#')[0].rstrip('/')}".encode()).hexdigest()
+
+    job = db.query(Job).filter(Job.source_hash == source_hash).first()
+    created = job is None
+    if created:
+        job = Job(
+            id=str(uuid.uuid4()),
+            title=title[:300],
+            company=company[:200],
+            description=(payload.description or details.get("description") or "Added from a link.")[:20000],
+            requirements="",
+            location=location,
+            is_remote=is_remote,
+            employment_type=details.get("employment_type"),
+            source=source,
+            source_job_id=(info.job_id if info and info.job_id else None),
+            source_url=url,
+            source_hash=source_hash,
+            salary_currency="PHP",
+        )
+        db.add(job)
+        db.commit()
+        db.refresh(job)
+    return {
+        "id": job.id, "title": job.title, "company": job.company, "location": job.location,
+        "is_remote": job.is_remote, "source": job.source, "source_url": job.source_url,
+        "ats": info.name if info else None, "auto_filled": bool(details), "created": created,
+    }

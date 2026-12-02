@@ -1,106 +1,69 @@
-"""Job search service"""
+"""Job search across free public job-board APIs (see app/job_sources)."""
 
-from typing import List, Dict, Any
-from datetime import datetime
+from __future__ import annotations
+
 import asyncio
 import logging
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
-from app.scrapers.indeed import IndeedScraper
-from app.scrapers.jobstreet import JobStreetScraper
-from app.scrapers.kalibrr import KalibrrScraper
+import httpx
+
+from app.job_sources import SOURCES, get_source
+from app.job_sources.base import HTTP_TIMEOUT
 
 logger = logging.getLogger(__name__)
 
 
 class JobSearchService:
-    """Service for searching jobs across multiple sources"""
-    
-    def __init__(self):
-        self.scrapers = {
-            "indeed": IndeedScraper(),
-            "jobstreet": JobStreetScraper(),
-            "kalibrr": KalibrrScraper(),
-        }
-    
+    """Queries the enabled sources concurrently and merges their results."""
+
+    @property
+    def sources(self):
+        return SOURCES
+
     async def search(
         self,
         query: str,
         sources: List[str],
-        filters: Dict[str, Any]
+        filters: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """
-        Search for jobs across multiple sources
-        
-        Args:
-            query: Search query
-            sources: List of sources to search (indeed, jobstreet, kalibrr)
-            filters: Additional filters
-        
-        Returns:
-            Search results with job listings
-        """
-        all_jobs = []
-        
-        # Fetch jobs from enabled sources
-        tasks = []
-        active_sources = []
-        
-        for source in sources:
-            if source in self.scrapers:
-                tasks.append(self.scrapers[source].search(query, filters))
-                active_sources.append(source)
-        
-        if not tasks:
-            return {
-                "total": 0,
-                "jobs": [],
-                "sources_searched": []
-            }
-        
-        # Run all searches concurrently
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        
-        # Combine results
-        for source, result in zip(active_sources, results):
-            if isinstance(result, Exception):
-                logger.error(f"Error searching {source}: {result}")
-            else:
-                all_jobs.extend(result)
-        
+        valid = [s for s in sources if get_source(s)]
+        per_source: Dict[str, Dict[str, Any]] = {}
+        errors: List[Dict[str, str]] = []
+        jobs: List[Dict[str, Any]] = []
+        if not valid:
+            return {"total": 0, "jobs": [], "sources_searched": [], "per_source": {},
+                    "errors": [], "all_failed": False}
+
+        async with httpx.AsyncClient(timeout=HTTP_TIMEOUT, follow_redirects=True) as client:
+            outcomes = await asyncio.gather(
+                *(get_source(s).search(query, client) for s in valid), return_exceptions=True
+            )
+
+        failed = 0
+        for sid, out in zip(valid, outcomes):
+            if isinstance(out, Exception):
+                failed += 1
+                logger.warning("Job source %s failed: %s", sid, out)
+                errors.append({"source": sid, "message": str(out)})
+                per_source[sid] = {"found": 0, "error": str(out)}
+                continue
+            jobs.extend(out.jobs)
+            per_source[sid] = {"found": len(out.jobs), "fetched": out.fetched,
+                               "cached": out.cached, "stale": out.stale}
+            if out.error:
+                errors.append({"source": sid, "message": out.error})
+
         return {
-            "total": len(all_jobs),
-            "jobs": all_jobs,
-            "sources_searched": active_sources,
-            "timestamp": datetime.utcnow().isoformat()
+            "total": len(jobs),
+            "jobs": jobs,
+            "sources_searched": valid,
+            "per_source": per_source,
+            "errors": errors,
+            "all_failed": failed == len(valid),
+            "timestamp": datetime.utcnow().isoformat(),
         }
-    
-    async def search_by_location(
-        self,
-        location: str,
-        sources: List[str],
-        filters: Dict[str, Any] = None
-    ) -> Dict[str, Any]:
-        """Search for jobs by location"""
-        if filters is None:
-            filters = {}
-        
-        filters["location"] = location
-        return await self.search(f"jobs in {location}", sources, filters)
-    
-    async def search_by_role(
-        self,
-        role: str,
-        location: str,
-        sources: List[str],
-        filters: Dict[str, Any] = None
-    ) -> Dict[str, Any]:
-        """Search for jobs by role and location"""
-        if filters is None:
-            filters = {}
-        
-        filters["location"] = location
-        query = f"{role} in {location}"
-        return await self.search(query, sources, filters)
 
 
 job_search_service = JobSearchService()
